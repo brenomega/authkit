@@ -93,22 +93,21 @@ loginButton.onclick = async () => {
   }
 };
 verifyLoginButton.onclick = async () => {
-  if (!mfaToken) return;
+  const challenge = mfaToken;
+  if (!challenge) return;
   loginButton.disabled = true;
-  verifyLoginButton.disabled = true;
+  setLoginChallenge(null);
   try {
     const {data} = await request("/api/v1/auth/mfa/verify-login", {
       method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({mfaToken, code: codeInput.value}),
+      body: JSON.stringify({mfaToken: challenge, code: codeInput.value}),
     });
     if (!data.accessToken) throw new Error("The server did not issue an authenticated session.");
     accessToken = data.accessToken;
-    setLoginChallenge(null);
   } catch (error) {
-    output.textContent = `${error.message}. Start Login again if the challenge has expired.`;
+    output.textContent = `${error.message}. Start Login again for a new challenge.`;
   } finally {
     codeInput.value = "";
-    verifyLoginButton.disabled = !mfaToken;
     loginButton.disabled = false;
   }
 };
