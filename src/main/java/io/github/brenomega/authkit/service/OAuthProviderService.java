@@ -187,8 +187,8 @@ public class OAuthProviderService {
         if (scopes.isEmpty() || !client.getScopes().containsAll(scopes)) {
             return redirectWithError(redirectUri, "invalid_scope", "Requested scope is not allowed", state);
         }
-        if (scopes.contains("openid") && (nonce == null || nonce.isBlank() || nonce.length() > 255)) {
-            return redirectWithError(redirectUri, "invalid_request", "nonce is required for OpenID Connect", state);
+        if (nonce != null && (nonce.isBlank() || nonce.length() > 255)) {
+            return redirectWithError(redirectUri, "invalid_request", "nonce must contain 1 to 255 characters", state);
         }
         abuseThrottleService.checkClient(AbuseRateLimitPolicy.OAUTH_CLIENT, clientId);
         var issued = transactionCodec.issue();

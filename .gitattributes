@@ -1,2 +1,4 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+/.github/modernize export-ignore
+/authkit-v0.1-final-audit-v5-reviewed.md export-ignore

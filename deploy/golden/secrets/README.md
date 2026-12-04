@@ -1,5 +1,9 @@
 # Secret file contract
 
+[English](README.md) | [Português (Brasil)](README-ptBR.md)
+
+English is authoritative when translations differ.
+
 Create the secret directory with mode `0700` and the files with mode `0444`;
 never commit their contents. Docker Compose implements local secrets as
 read-only bind mounts, so the non-root AuthKit, Redis, and Caddy processes must

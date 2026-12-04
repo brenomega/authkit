@@ -4,8 +4,11 @@ const output = document.querySelector("#output");
 const emailInput = document.querySelector("#email");
 const passwordInput = document.querySelector("#password");
 const codeInput = document.querySelector("#code");
+const loginButton = document.querySelector("#login");
+const verifyLoginButton = document.querySelector("#totp-login");
 let fragmentToken = null;
 let pendingTotpCredentialId = null;
+let mfaToken = null;
 
 function csrfCookie() {
   const entry = document.cookie.split("; ").find(value => value.startsWith("XSRF-TOKEN="));
@@ -15,11 +18,13 @@ function csrfCookie() {
 async function request(path, options = {}, render = true) {
   const response = await fetch(authkit + path, {credentials: "include", ...options});
   const body = await response.json().catch(() => ({}));
+  const code = body.errors?.[0]?.code || body.code;
   if (render) {
-    output.textContent = JSON.stringify({status: response.status, requestId: body.requestId,
-      code: body.code, data: body.data && "accessToken" in body.data ? {...body.data, accessToken: "[memory-only]"} : body.data}, null, 2);
+    output.textContent = JSON.stringify({status: response.status, requestId: body.requestId, code,
+      data: body.data}, (key, value) =>
+        (key === "accessToken" || key === "mfaToken") && value ? "[memory-only]" : value, 2);
   }
-  if (!response.ok) throw new Error(body.code || `HTTP ${response.status}`);
+  if (!response.ok) throw new Error(code || `HTTP ${response.status}`);
   return body;
 }
 
@@ -34,7 +39,8 @@ function base64urlToBytes(value) {
 }
 
 function publicKeyOptions(json, kind) {
-  const options = JSON.parse(json);
+  const parsed = JSON.parse(json);
+  const options = parsed.publicKey ?? parsed;
   options.challenge = base64urlToBytes(options.challenge);
   if (kind === "create") options.user.id = base64urlToBytes(options.user.id);
   if (options.excludeCredentials) options.excludeCredentials.forEach(item => { item.id = base64urlToBytes(item.id); });
@@ -61,13 +67,52 @@ document.querySelector("#confirm").onclick = async () => {
   fragmentToken = null;
 };
 
-document.querySelector("#login").onclick = async () => {
-  const body = await request("/api/v1/auth/login", {method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({email: emailInput.value, password: passwordInput.value})});
-  accessToken = body.data.accessToken;
-  passwordInput.value = "";
+function setLoginChallenge(value) {
+  mfaToken = value;
+  verifyLoginButton.disabled = !value;
+}
+
+loginButton.onclick = async () => {
+  loginButton.disabled = true;
+  setLoginChallenge(null);
+  try {
+    const {data} = await request("/api/v1/auth/login", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({email: emailInput.value, password: passwordInput.value})});
+    accessToken = data.accessToken ?? null;
+    if (data.mfaRequired) {
+      accessToken = null;
+      if (!data.mfaToken) throw new Error("The server did not supply the MFA challenge.");
+      setLoginChallenge(data.mfaToken);
+      output.textContent = "Enter a one-time code and select Verify login.";
+    }
+  } catch (error) {
+    output.textContent = error.message;
+  } finally {
+    passwordInput.value = "";
+    loginButton.disabled = false;
+  }
 };
-document.querySelector("#profile").onclick = () => request("/api/v1/users/me", {headers: {Authorization: `Bearer ${accessToken}`}});
+verifyLoginButton.onclick = async () => {
+  if (!mfaToken) return;
+  loginButton.disabled = true;
+  verifyLoginButton.disabled = true;
+  try {
+    const {data} = await request("/api/v1/auth/mfa/verify-login", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({mfaToken, code: codeInput.value}),
+    });
+    if (!data.accessToken) throw new Error("The server did not issue an authenticated session.");
+    accessToken = data.accessToken;
+    setLoginChallenge(null);
+  } catch (error) {
+    output.textContent = `${error.message}. Start Login again if the challenge has expired.`;
+  } finally {
+    codeInput.value = "";
+    verifyLoginButton.disabled = !mfaToken;
+    loginButton.disabled = false;
+  }
+};
+document.querySelector("#profile").onclick = () => request("/api/v1/users/me", {headers: bearer()});
 document.querySelector("#refresh").onclick = async () => {
   const body = await request("/api/v1/auth/refresh", {method: "POST", headers: {"X-XSRF-TOKEN": csrfCookie()}});
   accessToken = body.data.accessToken;
@@ -75,6 +120,7 @@ document.querySelector("#refresh").onclick = async () => {
 document.querySelector("#logout").onclick = async () => {
   await request("/api/v1/auth/logout", {method: "POST", headers: {"X-XSRF-TOKEN": csrfCookie()}});
   accessToken = null;
+  setLoginChallenge(null);
 };
 
 document.querySelector("#recovery").onclick = () => request("/api/v1/auth/password-recovery/request", {method: "POST",
@@ -118,6 +164,7 @@ document.querySelector("#passkey-login").onclick = async () => {
   const body = await request("/api/v1/auth/passkeys/verify", {method: "POST", headers: {"Content-Type": "application/json"},
     body: JSON.stringify({challengeId: start.data.challengeId, credentialJson: credentialJson(credential)})});
   accessToken = body.data.accessToken;
+  setLoginChallenge(null);
 };
 
 // Authentication email links use fragments. Remove the secret before any

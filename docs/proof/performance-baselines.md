@@ -2,7 +2,7 @@
 
 [English](performance-baselines.md) | [Português (Brasil)](performance-baselines-ptBR.md)
 
-English is authoritative when translations differ. This baseline is bound to the `v0.1.0-rc.1` release line and the immutable candidate identity recorded in the final consolidated audit; it is not a capacity promise for other hardware or workloads.
+English is authoritative when translations differ. This baseline is bound to the `v0.1.0-rc.2` release line and the immutable candidate identity recorded in the final consolidated audit; it is not a capacity promise for other hardware or workloads.
 
 ## Reference tier and immutable acceptance thresholds
 

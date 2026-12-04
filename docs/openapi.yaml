@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: AuthKit API
-  version: 0.1.0-rc.1
+  version: 0.1.0-rc.2
   description: Static integration contract. Runtime documentation endpoints are intentionally disabled.
 servers:
   - url: https://auth.example.com
@@ -216,7 +216,7 @@ paths:
         - {name: state, in: query, required: true, schema: {type: string, minLength: 1, maxLength: 255}}
         - {name: code_challenge, in: query, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{43,128}$'}}
         - {name: code_challenge_method, in: query, required: true, schema: {type: string, enum: [S256]}}
-        - {name: nonce, in: query, required: false, schema: {type: string, maxLength: 255}, description: Required when scope contains openid}
+        - {name: nonce, in: query, required: false, schema: {type: string, minLength: 1, maxLength: 255}, description: Optional for Authorization Code. When supplied the ID token carries the exact value.}
       responses:
         '302': {description: 'Redirect to the operator UI, or a validated client redirect carrying a standard OAuth error', headers: {Location: {schema: {type: string, format: uri}}}}
         '400': {$ref: '#/components/responses/OAuthError'}
@@ -266,6 +266,10 @@ paths:
     get:
       security: [{oauthAccessBearer: []}]
       description: Requires an AuthKit OAuth access token with `token_use=oauth_access`; ID tokens and first-party access tokens are rejected.
+      responses: {'200': {$ref: '#/components/responses/OidcUserInfo'}, '400': {$ref: '#/components/responses/OAuthError'}, '401': {$ref: '#/components/responses/OAuthError'}, '503': {$ref: '#/components/responses/OAuthError'}}
+    post:
+      security: [{oauthAccessBearer: []}]
+      description: Returns the same scoped claims as GET. Send the OAuth access token in the Authorization bearer header.
       responses: {'200': {$ref: '#/components/responses/OidcUserInfo'}, '400': {$ref: '#/components/responses/OAuthError'}, '401': {$ref: '#/components/responses/OAuthError'}, '503': {$ref: '#/components/responses/OAuthError'}}
   /api/v1/admin/users:
     get:

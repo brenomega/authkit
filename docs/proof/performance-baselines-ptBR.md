@@ -2,7 +2,7 @@
 
 [English](performance-baselines.md) | [Português (Brasil)](performance-baselines-ptBR.md)
 
-O inglês é autoritativo quando houver divergência de tradução. Este baseline é vinculado à linha `v0.1.0-rc.1` e à identidade imutável do candidate registrada na auditoria consolidada final; não é promessa de capacidade para outro hardware ou workload.
+O inglês é autoritativo quando houver divergência de tradução. Este baseline é vinculado à linha `v0.1.0-rc.2` e à identidade imutável do candidate registrada na auditoria consolidada final; não é promessa de capacidade para outro hardware ou workload.
 
 ## Tier de referência e limites imutáveis de aceitação
 

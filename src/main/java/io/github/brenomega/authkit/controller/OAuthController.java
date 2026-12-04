@@ -14,6 +14,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -172,7 +174,7 @@ public class OAuthController {
     }
 
     /** Returns only the subject claims authorized by the access token's scopes. */
-    @GetMapping("/oauth2/userinfo")
+    @RequestMapping(path = "/oauth2/userinfo", method = {RequestMethod.GET, RequestMethod.POST})
     public Map<String, Object> userInfo(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         if (!hasScheme(authorization, "Bearer")) {

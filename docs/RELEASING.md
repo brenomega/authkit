@@ -2,7 +2,7 @@
 
 [English](RELEASING.md) | [Português (Brasil)](RELEASING-ptBR.md)
 
-English is authoritative when translations differ. The repository currently identifies an unpublished `0.1.0-rc.1` implementation candidate. A candidate build is evidence for audit; it is not authorization to tag, publish, promote, deploy, or accept risk.
+English is authoritative when translations differ. The repository currently identifies an unpublished `0.1.0-rc.2` implementation candidate. A candidate build is evidence for audit; it is not authorization to tag, publish, promote, deploy, or accept risk.
 
 ## Candidate freeze
 
@@ -16,3 +16,9 @@ English is authoritative when translations differ. The repository currently iden
 8. Close Gate 16 directly when the frozen candidate has zero active GA P0/P1 and all corresponding acceptance criteria are proved. Only the maintainer may later authorize a final `0.1.0` version, tag, publication, promotion, or release.
 
 CI is supporting evidence only when it ran against the same frozen commit/tree. Historical green runs, uploaded artifacts from another commit, mock providers, and a locally built mutable tag do not satisfy release gates.
+
+## Operator assets and verification
+
+Run `testing/release/build-candidate-evidence.sh --multiarch --require-scans`. The `operator-assets` directory contains the source, JAR, CycloneDX SBOMs, `release.json` and `checksums.sha256` expected by the [installation guide](INSTALL.md). Check both platforms in the exported OCI index and record the verified registry digest when distribution is authorized.
+
+For an authorized distribution, use a clean approved commit. Publish provenance attestations from the official repository for the checksum manifest, source archive, JAR and exact OCI index digest. Bind the attestations to the version ref and source commit. Run the installation guide verification commands against a clean download before counting the operator proof.

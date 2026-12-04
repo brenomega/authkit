@@ -448,6 +448,14 @@ class OAuthProviderServiceTest extends PostgresIntegrationTestSupport {
                         .header("Authorization", "bEaReR " + tokens.accessToken()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(user.getEmail()));
+        mockMvc.perform(post("/oauth2/userinfo")
+                        .header("Authorization", "Bearer " + tokens.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sub").value(user.getId().toString()))
+                .andExpect(jsonPath("$.email").value(user.getEmail()));
+        mockMvc.perform(post("/oauth2/userinfo"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("invalid_token"));
         mockMvc.perform(get("/oauth2/userinfo")
                         .header("Authorization", "Bearer " + tokens.idToken()))
                 .andExpect(status().isUnauthorized())
@@ -458,6 +466,11 @@ class OAuthProviderServiceTest extends PostgresIntegrationTestSupport {
         mockMvc.perform(get("/oauth2/userinfo")
                         .header("Authorization", "Bearer " + firstParty))
                 .andExpect(status().isUnauthorized());
+        for (String wrongClass : List.of(firstParty, tokens.idToken())) {
+            mockMvc.perform(post("/oauth2/userinfo").header("Authorization", "Bearer " + wrongClass))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.error").value("invalid_token"));
+        }
 
         oauthProviderService.revoke(tokens.accessToken(), "access_token", client.getClientId(), "userinfo-secret");
 
@@ -465,6 +478,9 @@ class OAuthProviderServiceTest extends PostgresIntegrationTestSupport {
                 .introspect(tokens.accessToken(), "access_token", client.getClientId(), "userinfo-secret")
                 .get("active"));
         assertThrows(InvalidOAuthRequestException.class, () -> oauthProviderService.userInfo(tokens.accessToken()));
+        mockMvc.perform(post("/oauth2/userinfo")
+                        .header("Authorization", "Bearer " + tokens.accessToken()))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -490,6 +506,31 @@ class OAuthProviderServiceTest extends PostgresIntegrationTestSupport {
         assertNotNull(queryParameter(callback, "code"));
         assertThrows(OAuthProtocolException.class,
                 () -> oauthProviderService.resumeAuthorization(transaction, jwt(user), true));
+        var tokens = oauthProviderService.token("authorization_code", codeFrom(callback),
+                "https://client.example/callback", client.getClientId(), null, verifier);
+        assertEquals("browser-nonce",
+                com.nimbusds.jwt.SignedJWT.parse(tokens.idToken()).getJWTClaimsSet().getStringClaim("nonce"));
+
+        String redirect = "https://client.example/callback";
+        var withoutNonce = mockMvc.perform(get("/oauth2/authorize")
+                        .param("response_type", "code").param("client_id", client.getClientId())
+                        .param("redirect_uri", redirect).param("scope", "openid").param("state", "without-nonce")
+                        .param("code_challenge", pkceChallenge(verifier)).param("code_challenge_method", "S256"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getHeader("Location");
+        String codeWithoutNonce = codeFrom(oauthProviderService.resumeAuthorization(
+                queryParameter(withoutNonce, "transaction"), jwt(user), true));
+        var withoutNonceTokens = oauthProviderService.token("authorization_code", codeWithoutNonce,
+                redirect, client.getClientId(), null, verifier);
+        assertFalse(com.nimbusds.jwt.SignedJWT.parse(withoutNonceTokens.idToken())
+                .getJWTClaimsSet().getClaims().containsKey("nonce"));
+
+        for (String invalidNonce : List.of(" ", "a".repeat(256))) {
+            String invalid = oauthProviderService.beginAuthorization(
+                    "code", client.getClientId(), redirect, "openid", "invalid-nonce",
+                    pkceChallenge(verifier), "S256", invalidNonce);
+            assertEquals("invalid_request", queryParameter(invalid, "error"));
+            assertEquals("invalid-nonce", queryParameter(invalid, "state"));
+        }
     }
 
     @Test

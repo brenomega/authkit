@@ -8,6 +8,7 @@ target/
 deploy/golden/.env
 deploy/golden/secrets/*
 !deploy/golden/secrets/README.md
+!deploy/golden/secrets/README-ptBR.md
 !**/src/main/**/target/
 !**/src/test/**/target/
 build/

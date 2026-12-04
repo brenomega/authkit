@@ -134,6 +134,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/oauth2/authorize").permitAll()
                 .requestMatchers(HttpMethod.POST, "/oauth2/revoke", "/oauth2/introspect").permitAll()
                 .requestMatchers(HttpMethod.GET, "/oauth2/userinfo").permitAll()
+                .requestMatchers(HttpMethod.POST, "/oauth2/userinfo").permitAll()
                 .requestMatchers(HttpMethod.GET, "/.well-known/jwks.json", "/.well-known/**").permitAll()
                 .requestMatchers("/api/v1/internal/**").hasRole("WORKER")
                 .requestMatchers("/api/v1/admin/**").hasRole("PLATFORM_ADMIN")

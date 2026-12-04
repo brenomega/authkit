@@ -86,6 +86,7 @@ git archive --format=tar --mtime="@${source_date_epoch}" \
   --prefix="authkit-${candidate_version}/" "${candidate_tree}" \
   | gzip -n >"${source_archive}"
 source_archive_sha256="$(sha256sum "${source_archive}" | cut -d' ' -f1)"
+python3 testing/release/check-source-distribution.py "${candidate_version}" "${source_archive}"
 candidate_context_parent="${task_tmp_dir}/candidate-context"
 mkdir -p "${candidate_context_parent}"
 tar -xzf "${source_archive}" -C "${candidate_context_parent}"
@@ -244,6 +245,21 @@ if [[ "${build_multiarch}" == true ]]; then
      | .predicate.runDetails.byproducts += [{name: "multiarch-oci-manifest", digest: {sha256: $digest}}]' \
     "${evidence_dir}/unsigned-provenance.json" >"${provenance_update}"
   mv "${provenance_update}" "${evidence_dir}/unsigned-provenance.json"
+
+  operator_assets="${evidence_dir}/operator-assets"
+  mkdir "${operator_assets}"
+  cp "${source_archive}" "${operator_assets}/"
+  cp "${jar_path}" "${operator_assets}/authkit-${candidate_version}.jar"
+  cp target/bom.json target/bom.xml "${operator_assets}/"
+  jq -n --arg version "${candidate_version}" --arg commit "${head_commit}" \
+    --arg tree "${candidate_tree}" --arg digest "${multiarch_digest}" \
+    '{version:$version, commit:$commit, tree:$tree, image:("ghcr.io/brenomega/authkit@" + $digest)}' \
+    >"${operator_assets}/release.json"
+  (
+    cd "${operator_assets}"
+    sha256sum release.json "authkit-${candidate_version}-source.tar.gz" \
+      "authkit-${candidate_version}.jar" bom.json bom.xml >checksums.sha256
+  )
 fi
 
 testing/release/scan-candidate.sh "${candidate_tag}" "${evidence_dir}/scans" "${require_scans}" "${source_archive}"

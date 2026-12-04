@@ -2,6 +2,14 @@
 
 All notable changes are documented here. AuthKit uses Semantic Versioning; compatibility is maintained within `0.1.x`, and a future `0.2.0` may include documented breaking changes.
 
+## [0.1.0-rc.2] - Unreleased
+
+- Accept an omitted OIDC nonce for Authorization Code and preserve a supplied nonce in the ID token.
+- Support bearer-authenticated GET and POST on UserInfo.
+- Complete passkey and TOTP login in the same-site sample.
+- Verify source, OCI digest, checksums and signed provenance before golden-path installation.
+- Update Bouncy Castle and validate the contents of the golden deployment source archive.
+
 ## [0.1.0-rc.1] - Unreleased
 
 This is an unpublished implementation candidate for objective release-gate validation. It is not a release, tag, production approval, or risk acceptance.

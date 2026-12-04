@@ -47,7 +47,7 @@
 	</ciManagement>
 	<properties>
 		<revision>0.1.0</revision>
-		<changelist>-rc.1</changelist>
+		<changelist>-rc.2</changelist>
 		<java.version>21</java.version>
 		<project.build.outputTimestamp>2026-08-25T00:00:00Z</project.build.outputTimestamp>
 		<postgresql.version>42.7.13</postgresql.version>
@@ -220,7 +220,7 @@
 		<dependency>
 			<groupId>org.bouncycastle</groupId>
 			<artifactId>bcprov-jdk18on</artifactId>
-			<version>1.84</version>
+			<version>1.87</version>
 		</dependency>
 	</dependencies>
 

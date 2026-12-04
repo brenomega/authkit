@@ -64,12 +64,12 @@ class OpenApiContractTest {
                 .getDescription().contains("token_use=first_party_access"));
         assertTrue(result.getOpenAPI().getComponents().getSecuritySchemes().get("oauthAccessBearer")
                 .getDescription().contains("token_use=oauth_access"));
-        assertTrue(result.getOpenAPI().getPaths()
-                .get("/oauth2/userinfo")
-                .getGet()
-                .getSecurity()
-                .stream()
-                .anyMatch(requirement -> requirement.containsKey("oauthAccessBearer")));
+        var userInfo = result.getOpenAPI().getPaths().get("/oauth2/userinfo");
+        for (Operation operation : List.of(userInfo.getGet(), userInfo.getPost())) {
+            assertTrue(operation.getSecurity().stream()
+                    .anyMatch(requirement -> requirement.containsKey("oauthAccessBearer")));
+            assertNotNull(operation.getResponses().get("401"));
+        }
         assertTrue(!result.getOpenAPI().getPaths().containsKey("/api/v1/oauth2/authorize"));
         assertClientAuthenticationAlternatives(result.getOpenAPI(), "/oauth2/token", true);
         assertClientAuthenticationAlternatives(result.getOpenAPI(), "/oauth2/revoke", true);

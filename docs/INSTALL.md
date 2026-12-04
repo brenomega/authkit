@@ -6,13 +6,45 @@ English is authoritative when translations differ.
 
 This procedure installs the supported single-instance v0.1 topology: AuthKit, PostgreSQL 17, authenticated Redis 7.4, and Caddy terminating TLS. Use a clean Linux host with Docker Engine and Compose v2, DNS for the public host, a valid TLS certificate, an SMTP account that requires TLS, and operator-authored email templates. Do not expose PostgreSQL, Redis, or AuthKit port 8080.
 
+## 0. Obtain and verify the distribution
+
+Use GitHub CLI with `gh attestation verify`, `jq` and GNU `sha256sum`. List the official releases and select the explicit version tag approved for your environment. Release candidates are for evaluation.
+
+```sh
+set -euo pipefail
+repo=brenomega/authkit
+gh release list --repo "$repo" --exclude-drafts
+read -r -p 'Approved release tag: ' tag
+[[ $tag =~ ^v[0-9]+[.][0-9]+[.][0-9]+(-rc[.][0-9]+)?$ ]]
+version=${tag#v}
+source="authkit-${version}-source.tar.gz"
+jar="authkit-${version}.jar"
+mkdir "authkit-download-${version}"
+cd "authkit-download-${version}"
+gh release download "$tag" --repo "$repo" \
+  --pattern release.json --pattern checksums.sha256 --pattern "$source" \
+  --pattern "$jar" --pattern bom.json --pattern bom.xml
+gh attestation verify checksums.sha256 --repo "$repo" --source-ref "refs/tags/$tag"
+sha256sum --strict --check checksums.sha256
+commit=$(jq -er '.commit | select(test("^[a-f0-9]{40}$"))' release.json)
+image=$(jq -er --arg v "$version"   'select(.version == $v) | .image | select(test("^ghcr[.]io/brenomega/authkit@sha256:[a-f0-9]{64}$"))' release.json)
+gh attestation verify "$source" --repo "$repo" --source-ref "refs/tags/$tag" --source-digest "$commit"
+gh attestation verify "$jar" --repo "$repo" --source-ref "refs/tags/$tag" --source-digest "$commit"
+gh attestation verify "oci://$image" --repo "$repo" --source-ref "refs/tags/$tag" --source-digest "$commit"
+docker buildx imagetools inspect "$image"
+tar -xzf "$source"
+cd "authkit-${version}"
+```
+
+Run the sequence in Bash and stop if any verification fails. The attestations verify the signatures and provenance from the expected source. Check that the OCI index includes your host platform and use the full image reference for `AUTHKIT_IMAGE` in the next step.
+
 ## 1. Prepare configuration
 
 Copy `deploy/golden/.env.example` to `deploy/golden/.env` and replace every example value. Origins are exact HTTPS origins without wildcards. The issuer is derived from `AUTHKIT_PUBLIC_HOST` and must remain stable. Keep registration `restricted` until public signup is an intentional operator decision.
 
 The golden internal network reserves `172.30.0.10` for Caddy and `172.30.0.20` for the separately authenticated worker/load runner. Keep `AUTHKIT_WORKER_TRUSTED_ORIGINS=172.30.0.20/32`; never trust Caddy or `172.30.0.0/24`. A worker must join the Compose `internal` network with address `.20` and present `X-Worker-Token`. Caddy deliberately does not route `/api/v1/internal/**` or `/actuator/prometheus`, so neither a public caller nor the proxy can satisfy the network factor.
 
-Create the directory selected by `AUTHKIT_SECRETS_DIRECTORY`. Follow `deploy/golden/secrets/README.md`; for local Compose use directory mode `0700` and read-only secret files mode `0444`, independent random values, an RSA signing pair of at least 2048 bits, and a certificate covering the public host. Never reuse the Flyway owner password as the runtime or retention password. `email_provider_credential` is the SMTP password by default; when `AUTHKIT_EMAIL_PROVIDER_TYPE=resend`, it is instead the Resend API key and the SMTP host/user values may be empty. SMTP is supported only when the selected relay has passed the documented crash/reclaim drill and deduplicates repeated submissions by AuthKit's stable RFC 5322 `Message-ID`; after preserving that provider evidence, set `AUTHKIT_SMTP_DEDUPLICATION_GUARANTEED=true`. Production startup fails while it is false or omitted.
+Create the directory selected by `AUTHKIT_SECRETS_DIRECTORY`. Follow [the secret guide](../deploy/golden/secrets/README.md); for local Compose use directory mode `0700` and read-only secret files mode `0444`, independent random values, an RSA signing pair of at least 2048 bits, and a certificate covering the public host. Never reuse the Flyway owner password as the runtime or retention password. `email_provider_credential` is the SMTP password by default; when `AUTHKIT_EMAIL_PROVIDER_TYPE=resend`, it is instead the Resend API key and the SMTP host/user values may be empty. SMTP is supported only when the selected relay has passed the documented crash/reclaim drill and deduplicates repeated submissions by AuthKit's stable RFC 5322 `Message-ID`; after preserving that provider evidence, set `AUTHKIT_SMTP_DEDUPLICATION_GUARANTEED=true`. Production startup fails while it is false or omitted.
 
 Create the 14 files required by [the email-template contract](EMAIL_TEMPLATES.md) in the absolute directory selected by `AUTHKIT_EMAIL_TEMPLATES_DIRECTORY`. AuthKit deliberately ships no production copy, localization, HTML, or branding.
 
@@ -23,13 +55,13 @@ deploy/scripts/preflight-config.sh deploy/golden/.env
 docker compose --env-file deploy/golden/.env -f deploy/golden/compose.yml config -q
 ```
 
-## 2. Build and start
+## 2. Pull and start
 
-Until an independently audited image digest exists, build locally from the reviewed tree:
+Set `AUTHKIT_IMAGE` in `deploy/golden/.env` to the verified `$image` reference from the previous step. Pull the images and start the deployment:
 
 ```sh
-docker compose --env-file deploy/golden/.env -f deploy/golden/compose.yml build authkit
-docker compose --env-file deploy/golden/.env -f deploy/golden/compose.yml up -d
+docker compose --env-file deploy/golden/.env -f deploy/golden/compose.yml pull
+docker compose --env-file deploy/golden/.env -f deploy/golden/compose.yml up -d --no-build
 docker compose --env-file deploy/golden/.env -f deploy/golden/compose.yml ps
 ```
 
