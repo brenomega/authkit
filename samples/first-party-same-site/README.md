@@ -4,4 +4,6 @@ Serve this directory from the exact HTTPS origin configured in AuthKit CORS and 
 
 Use a WebAuthn-capable current browser. Its native `PublicKeyCredential.toJSON()` serialization is required; the example fails closed instead of inventing a lossy credential conversion on older browsers. The password field is reused as the proposed new password during reset. This sample intentionally provides no production UI, error copy, analytics, storage abstraction, or branding.
 
+After password login prompts for a second factor, enter a fresh code in **One-time code** and select **Verify login**. The challenge stays in memory until verification succeeds or you start a new login.
+
 For a local-only inspection, run an HTTPS static server approved by your environment. Plain HTTP is permitted only for loopback development and is not golden-path evidence.

@@ -17,7 +17,6 @@ src/test
 *.p12
 deploy/golden/secrets/*
 !deploy/golden/secrets/README.md
-!deploy/golden/secrets/README-ptBR.md
 AUTHKIT_V0.1_RELEASE_SPEC.md
 AUTHKIT_V0.1_RELEASE_SPEC-ptBR.md
 release_audit.md
