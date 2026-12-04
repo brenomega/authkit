@@ -98,7 +98,8 @@ candidate_context="${candidate_context_parent}/authkit-${candidate_version}"
 testing/release/inspect-release-artifacts.sh --context-dir "${candidate_context}" \
   2>&1 | tee "${evidence_dir}/frozen-context-inspection.log"
 
-docker build --label "org.opencontainers.image.version=${candidate_version}" \
+docker buildx build --load --no-cache-filter runtime \
+  --label "org.opencontainers.image.version=${candidate_version}" \
   --label "org.opencontainers.image.revision=${candidate_tree}" \
   --label "io.authkit.base-commit=${head_commit}" \
   --tag "${candidate_tag}" "${candidate_context}" 2>&1 | tee "${evidence_dir}/docker-build.log"
@@ -217,6 +218,7 @@ jq -n \
 if [[ "${build_multiarch}" == true ]]; then
   docker buildx build \
     --platform linux/amd64,linux/arm64 \
+    --no-cache-filter runtime \
     --label "org.opencontainers.image.version=${candidate_version}" \
     --label "org.opencontainers.image.revision=${candidate_tree}" \
     --label "io.authkit.base-commit=${head_commit}" \
