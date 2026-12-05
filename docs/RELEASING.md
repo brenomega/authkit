@@ -2,7 +2,7 @@
 
 [English](RELEASING.md) | [Português (Brasil)](RELEASING-ptBR.md)
 
-English is authoritative when translations differ. The repository identifies `0.1.0-rc.4` as a candidate for release-gate validation. A candidate build provides audit evidence. Publication requires the maintainer's authorization.
+English is authoritative when translations differ. The repository identifies `0.1.0-rc.5` as a candidate for release-gate validation. A candidate build provides audit evidence. Publication requires the maintainer's authorization.
 
 ## Candidate freeze
 

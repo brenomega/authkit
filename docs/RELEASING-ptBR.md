@@ -4,7 +4,7 @@
 
 O inglês é autoritativo quando houver divergência de tradução.
 
-O repositório identifica `0.1.0-rc.4` como candidato para validação dos gates. O build candidato fornece evidência para auditoria. A publicação requer autorização do mantenedor.
+O repositório identifica `0.1.0-rc.5` como candidato para validação dos gates. O build candidato fornece evidência para auditoria. A publicação requer autorização do mantenedor.
 
 1. Registre branch, HEAD, status completo e checksum do patch. Se a árvore estiver dirty, identifique-a como candidato de árvore e não atribua as mudanças apenas ao HEAD.
 2. Mantenha revision/changelist, changelog, OpenAPI, docs, labels OCI e manifesto de evidência coerentes.

@@ -62,7 +62,9 @@ public class NimbusSocialOidcClient implements SocialOidcClient {
         try {
             String discoveryUrl = provider.getIssuer().replaceAll("/$", "") + "/.well-known/openid-configuration";
             @SuppressWarnings("null")
-            JsonNode document = http.getForObject(URI.create(discoveryUrl), JsonNode.class);
+            String body = http.getForObject(URI.create(discoveryUrl), String.class);
+            if (body == null) throw new InvalidSocialLoginException();
+            JsonNode document = objectMapper.readTree(body);
             if (document == null) throw new InvalidSocialLoginException();
             String issuer = requiredHttps(document, "issuer");
             if (!provider.getIssuer().equals(issuer)) throw new InvalidSocialLoginException();

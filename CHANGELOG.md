@@ -2,6 +2,11 @@
 
 All notable changes are documented here. AuthKit uses Semantic Versioning; compatibility is maintained within `0.1.x`, and a future `0.2.0` may include documented breaking changes.
 
+## [0.1.0-rc.5] - Release candidate
+
+- Decode social OIDC discovery with the configured JSON mapper.
+- Pull the pinned release scanners on clean build hosts before recording their identities.
+
 ## [0.1.0-rc.4] - Release candidate
 
 - Accept form-encoded OpenID Connect authorization requests with the existing PKCE S256 and redirect checks.

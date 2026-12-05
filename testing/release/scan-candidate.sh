@@ -44,6 +44,11 @@ else
 fi
 
 scanner_images=("${trivy_image}" "${gitleaks_image}" "${semgrep_image}" "${checkov_image}" "${hadolint_image}" "${ownership_helper_image}")
+for scanner_image in "${scanner_images[@]}"; do
+  if ! docker image inspect "${scanner_image}" >/dev/null 2>&1; then
+    docker pull "${scanner_image}"
+  fi
+done
 {
   printf 'captured_at_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   for scanner_image in "${scanner_images[@]}"; do
