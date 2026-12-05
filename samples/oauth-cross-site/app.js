@@ -5,7 +5,7 @@ const config = Object.freeze({
   clientId: window.AUTHKIT_CLIENT_ID || "sample-public-client",
   redirectUri: location.origin + location.pathname,
   resourceUrl: window.RESOURCE_URL || "https://api.example.test/sample/me",
-  scope: "openid email profile sample.read"
+  scope: "openid email profile sample.read offline_access"
 });
 let tokens = null; // Access, ID and OAuth refresh tokens are memory-only.
 const output = document.querySelector("#output");
@@ -58,9 +58,10 @@ async function completeCallback() {
   if (!ceremony || Date.now() - ceremony.createdAt > 300000 || query.get("state") !== ceremony.state)
     throw new Error("OAuth state is missing, expired, or mismatched");
   if (query.has("error")) throw new Error(query.get("error"));
-  tokens = await tokenRequest({grant_type: "authorization_code", code: query.get("code"),
+  const issued = await tokenRequest({grant_type: "authorization_code", code: query.get("code"),
     redirect_uri: config.redirectUri, client_id: config.clientId, code_verifier: ceremony.verifier});
-  await verifyIdToken(tokens.id_token, ceremony.nonce);
+  await verifyIdToken(issued.id_token, ceremony.nonce);
+  tokens = issued;
   output.textContent = "Authorization code, PKCE, state and nonce completed; tokens remain memory-only.";
 }
 
@@ -69,8 +70,16 @@ document.querySelector("#call").onclick = async () => {
   output.textContent = JSON.stringify(await response.json(), null, 2);
 };
 document.querySelector("#refresh").onclick = async () => {
-  tokens = await tokenRequest({grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: config.clientId});
-  output.textContent = "OAuth refresh rotated; the previous credential must now fail.";
+  if (!tokens?.refresh_token) {
+    output.textContent = "Authorize with the offline_access scope before refreshing.";
+    return;
+  }
+  try {
+    tokens = await tokenRequest({grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: config.clientId});
+    output.textContent = "OAuth refresh rotated; the previous credential must now fail.";
+  } catch (error) {
+    output.textContent = error.message;
+  }
 };
 document.querySelector("#logout").onclick = async () => {
   if (tokens?.refresh_token) await fetch(`${config.issuer}/oauth2/revoke`, {method: "POST",

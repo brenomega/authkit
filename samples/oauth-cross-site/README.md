@@ -1,6 +1,6 @@
 # Cross-site OAuth/OIDC example
 
-Register an AuthKit public client with this page's exact HTTPS callback URI and scopes `openid email profile sample.read`. Configure `window.AUTHKIT_ISSUER`, `window.AUTHKIT_CLIENT_ID`, and `window.RESOURCE_URL` before loading `app.js`.
+Register an AuthKit public client with this page's exact HTTPS callback URI and scopes `openid email profile sample.read offline_access`. Approve `offline_access` in the authorization UI to obtain a refresh token. Configure `window.AUTHKIT_ISSUER`, `window.AUTHKIT_CLIENT_ID`, and `window.RESOURCE_URL` before loading `app.js`.
 
 The page demonstrates Authorization Code with PKCE S256, unpredictable and expiring `state`/`nonce`, immediate callback URL cleanup, memory-only access/ID/refresh tokens, OAuth refresh rotation, resource calls, standard revocation, and error handling. Only short-lived PKCE ceremony material uses `sessionStorage`, because a full-page redirect must resume it; it is removed before token exchange.
 
