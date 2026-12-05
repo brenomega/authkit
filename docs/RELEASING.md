@@ -2,7 +2,7 @@
 
 [English](RELEASING.md) | [Português (Brasil)](RELEASING-ptBR.md)
 
-English is authoritative when translations differ. The repository currently identifies an unpublished `0.1.0-rc.2` implementation candidate. A candidate build is evidence for audit; it is not authorization to tag, publish, promote, deploy, or accept risk.
+English is authoritative when translations differ. The repository currently identifies an unpublished `0.1.0-rc.3` implementation candidate. A candidate build is evidence for audit; it is not authorization to tag, publish, promote, deploy, or accept risk.
 
 ## Candidate freeze
 

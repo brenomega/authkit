@@ -2,6 +2,7 @@ package io.github.brenomega.authkit.infrastructure.security;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -24,6 +25,7 @@ class AbuseThrottleFailClosedTest {
         SimpleMeterRegistry meters = new SimpleMeterRegistry();
         AbuseThrottleService strictService = new AbuseThrottleService(
                 Optional.empty(), new AuditDigestService(strict), meters, strict);
+        assertFalse(strictService.isDistributedProtectionReady());
         for (AbuseRateLimitPolicy policy : AbuseRateLimitPolicy.values()) {
             if (policy.highRisk()) {
                 assertTrue(policy.failClosedEligible(), policy.key());
@@ -39,6 +41,7 @@ class AbuseThrottleFailClosedTest {
         AuthProperties available = properties(false);
         AbuseThrottleService fallbackService = new AbuseThrottleService(
                 Optional.empty(), new AuditDigestService(available), new SimpleMeterRegistry(), available);
+        assertTrue(fallbackService.isDistributedProtectionReady());
         assertDoesNotThrow(() -> fallbackService.check(AbuseRateLimitPolicy.LOGIN_ENDPOINT_IP, "203.0.113.2"));
     }
 

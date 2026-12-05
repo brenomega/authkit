@@ -37,7 +37,7 @@ public class AccountLockoutService {
     private static final Logger log = LoggerFactory.getLogger(AccountLockoutService.class);
 
     private final Cache<String, Bucket> localBuckets;
-    private final ProxyManager<byte[]> proxyManager;
+    private final Supplier<ProxyManager<byte[]>> distributed;
     private final Supplier<BucketConfiguration> bucketConfigSupplier;
     private final MeterRegistry meterRegistry;
 
@@ -61,11 +61,9 @@ public class AccountLockoutService {
                 .build();
         this.bucketConfigSupplier = () -> config;
 
-        this.proxyManager = redisClient
-                .map(client -> Bucket4jProxyManagerFactory.create(client, "AccountLockoutService"))
-                .orElse(null);
+        this.distributed = Bucket4jProxyManagerFactory.recovering(redisClient, "AccountLockoutService");
 
-        if (this.proxyManager != null) {
+        if (distributed.get() != null) {
             log.info("AccountLockoutService initialized with distributed Layer 2 " +
                 "(Redis) and progressive multi-bandwidth policy (DT 3.2.23).");
         } else {
@@ -82,6 +80,7 @@ public class AccountLockoutService {
             Bucket localBucket = localBuckets.get(email, key -> createNewLayer1Bucket());
             localBucket.tryConsume(1);
 
+            ProxyManager<byte[]> proxyManager = distributed.get();
             if (proxyManager != null) {
                 Bucket globalBucket = proxyManager.builder()
                         .build(email.getBytes(StandardCharsets.UTF_8), bucketConfigSupplier);
@@ -100,24 +99,22 @@ public class AccountLockoutService {
      * per-node budget when distributed coordination is unavailable.
      */
     public boolean isLocked(String email) {
+        Bucket localBucket = localBuckets.getIfPresent(email);
+        if (localBucket != null && localBucket.getAvailableTokens() == 0) {
+            return true;
+        }
         try {
+            ProxyManager<byte[]> proxyManager = distributed.get();
             if (proxyManager != null) {
                 Bucket globalBucket = proxyManager.builder()
                         .build(email.getBytes(StandardCharsets.UTF_8), bucketConfigSupplier);
-                if (globalBucket.getAvailableTokens() == 0) {
-                    return true;
-                }
-            } else {
-                Bucket localBucket = localBuckets.getIfPresent(email);
-                if (localBucket != null && localBucket.getAvailableTokens() == 0) {
-                    return true;
-                }
+                return globalBucket.getAvailableTokens() == 0;
             }
         } catch (Exception e) {
             meterRegistry.counter("security.infrastructure.failure", "component", "lockout_redis").increment();
             meterRegistry.counter("security.lockout.degraded", "reason", "redis_runtime_failure").increment();
             log.error("Redis unavailable for lockout check. Falling back to per-node local lockout.");
-            Bucket localBucket = localBuckets.getIfPresent(email);
+            localBucket = localBuckets.getIfPresent(email);
             return localBucket != null && localBucket.getAvailableTokens() == 0;
         }
 
@@ -131,6 +128,7 @@ public class AccountLockoutService {
     public void clearLockout(String email) {
         localBuckets.invalidate(email);
 
+        ProxyManager<byte[]> proxyManager = distributed.get();
         if (proxyManager != null) {
             try {
                 proxyManager.removeProxy(email.getBytes(StandardCharsets.UTF_8));

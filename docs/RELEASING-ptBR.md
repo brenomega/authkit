@@ -4,7 +4,7 @@
 
 O inglês é autoritativo quando houver divergência de tradução.
 
-O repositório identifica o candidato não publicado `0.1.0-rc.2`. Build candidato é evidência para auditoria; não autoriza tag, publicação, promoção, implantação nem aceitação de risco.
+O repositório identifica o candidato não publicado `0.1.0-rc.3`. Build candidato é evidência para auditoria; não autoriza tag, publicação, promoção, implantação nem aceitação de risco.
 
 1. Registre branch, HEAD, status completo e checksum do patch. Se a árvore estiver dirty, identifique-a como candidato de árvore e não atribua as mudanças apenas ao HEAD.
 2. Mantenha revision/changelist, changelog, OpenAPI, docs, labels OCI e manifesto de evidência coerentes.

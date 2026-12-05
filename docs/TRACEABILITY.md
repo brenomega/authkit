@@ -43,7 +43,7 @@ This public matrix maps the v0.1 requirements to the implemented contract and pr
 | AK-033 | Honest experimental/unsupported opt-in support matrix | Bilingual support matrix and config isolation | Defaults/regression tests | IMPLEMENTED |
 | AK-034 | Golden prod Redis/direct/SMTP TLS/HIBP/fail-closed/TTL≤300 defaults; Resend alternative | Prod/golden config | Validator/provider tests; Compose validation | VERIFIED LOCAL |
 | AK-035 | Remove phone from model, DB, DTO/export/OpenAPI/docs | User model/contracts; V15 | Compile/search and migrated-data tests | VERIFIED LOCAL |
-| AK-036 | Coherent unpublished candidate and evidence bound to tree/digest | `0.1.0-rc.2`, changelog/release automation | Local evidence binds baseline HEAD, tree manifests and immutable image ID; registry proof pending | VERIFIED LOCAL; EXTERNAL PROOF PENDING |
+| AK-036 | Coherent unpublished candidate and evidence bound to tree/digest | `0.1.0-rc.3`, changelog/release automation | Local evidence binds baseline HEAD, tree manifests and immutable image ID; registry proof pending | VERIFIED LOCAL; EXTERNAL PROOF PENDING |
 | AK-037 | `ACCEPTED` means provider acceptance, never inbox delivery | Outbox/provider model; V22 | Migration/provider/local SMTP row tests | VERIFIED LOCAL; REAL PROVIDERS PENDING |
 
 The release remains `NO-GO` while any mandatory gate is `NOT PROVEN` or pending. Gate 16 closes directly when the frozen candidate has zero active GA P0/P1 and every corresponding acceptance criterion is proved against that same candidate.

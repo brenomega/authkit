@@ -41,7 +41,7 @@ public class AbuseThrottleService {
     private static final long LOG_THROTTLE_MS = Duration.ofMinutes(5).toMillis();
 
     private final Cache<String, Bucket> localBuckets;
-    private final ProxyManager<byte[]> proxyManager;
+    private final Supplier<ProxyManager<byte[]>> distributed;
     private final AuditDigestService auditDigestService;
     private final MeterRegistry meterRegistry;
     private final long capacityMultiplier;
@@ -60,17 +60,19 @@ public class AbuseThrottleService {
                 .maximumSize(250_000)
                 .expireAfterAccess(Duration.ofHours(25))
                 .build();
-        this.proxyManager = redisClient
-                .map(client -> Bucket4jProxyManagerFactory.create(client, "AbuseThrottleService"))
-                .orElse(null);
+        this.distributed = Bucket4jProxyManagerFactory.recovering(redisClient, "AbuseThrottleService");
 
-        if (this.proxyManager == null) {
-            log.warn("AbuseThrottleService initialized without Redis. High-risk auth " +
-                "endpoints use strict degraded local limits.");
+        if (distributed.get() == null) {
+            log.warn("AbuseThrottleService initialized without Redis. Existing degraded policies remain in effect.");
             meterRegistry.counter("security.abuse_control.degraded", "state", "startup_no_redis").increment();
         } else {
             log.info("AbuseThrottleService initialized with distributed Redis-backed endpoint/account throttles.");
         }
+    }
+
+    /** Whether the mandatory distributed protection has initialized for this runtime. */
+    public boolean isDistributedProtectionReady() {
+        return !failClosedHighRisk || distributed.get() != null;
     }
 
     /**
@@ -86,6 +88,7 @@ public class AbuseThrottleService {
         String normalized = normalizeDimension(dimension);
         String hashedDimension = auditDigestService.hmacHex(policy.key() + '|' + normalized);
         String key = policy.key() + ':' + hashedDimension;
+        ProxyManager<byte[]> proxyManager = distributed.get();
 
         if (proxyManager == null && shouldFailClosed(policy)) {
             failClosed(policy, "redis_unavailable_startup");

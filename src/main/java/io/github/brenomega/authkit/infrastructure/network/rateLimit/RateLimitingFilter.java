@@ -55,7 +55,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private final Cache<String, Bucket> localBuckets;
 
-    private final ProxyManager<byte[]> proxyManager;
+    private final Supplier<ProxyManager<byte[]>> distributed;
 
     private final Supplier<BucketConfiguration> globalBucketConfigSupplier;
 
@@ -83,17 +83,15 @@ public class RateLimitingFilter extends OncePerRequestFilter {
                 .build();
         this.globalBucketConfigSupplier = () -> globalConfig;
 
-        this.proxyManager = redisClient
-                .map(client -> Bucket4jProxyManagerFactory.create(client, "RateLimitingFilter"))
-                .orElse(null);
+        this.distributed = Bucket4jProxyManagerFactory.recovering(redisClient, "RateLimitingFilter");
 
-        if (this.proxyManager != null) {
+        if (distributed.get() != null) {
             log.info("RateLimitingFilter initialized with distributed Layer 2 (Redis). " +
                      "Local capacity: {}/min, Global capacity: {}/min (DT 3.2.16, DT 3.2.21)",
                      properties.getLocalCapacity(), properties.getGlobalCapacity());
         } else {
             log.warn("RateLimitingFilter initialized with Layer 1 only (Caffeine). " +
-                     "Redis client unavailable — distributed rate limiting disabled (DT 3.1.18 fail-open). " +
+                     "Redis coordination unavailable. " +
                      "Local capacity: {}/min", properties.getLocalCapacity());
         }
     }
@@ -116,6 +114,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             return;
         }
 
+        ProxyManager<byte[]> proxyManager = distributed.get();
         if (proxyManager != null) {
             try {
                 Bucket globalBucket = proxyManager.builder()

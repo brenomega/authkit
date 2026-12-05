@@ -2,6 +2,11 @@
 
 All notable changes are documented here. AuthKit uses Semantic Versioning; compatibility is maintained within `0.1.x`, and a future `0.2.0` may include documented breaking changes.
 
+## [0.1.0-rc.3] - Unreleased
+
+- Retry Redis-backed abuse coordination after transient startup failures and report unavailable mandatory protection in aggregate health.
+- Preserve the local lockout budget when distributed coordination becomes available.
+
 ## [0.1.0-rc.2] - Unreleased
 
 - Accept an omitted OIDC nonce for Authorization Code and preserve a supplied nonce in the ID token.
