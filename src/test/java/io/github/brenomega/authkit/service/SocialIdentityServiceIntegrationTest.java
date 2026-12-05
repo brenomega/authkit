@@ -62,7 +62,7 @@ import io.github.brenomega.authkit.infrastructure.audit.ConsentEventRepository;
 import io.github.brenomega.authkit.support.PostgresIntegrationTestSupport;
 
 @SpringBootTest
-@org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
+@org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 @ActiveProfiles("test")
 @TestPropertySource(properties = {
         "authkit.auth.social.enabled=true",

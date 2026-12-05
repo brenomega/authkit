@@ -21,8 +21,8 @@ public class RabbitObservabilityAutoConfigurationImportFilter
             "authkit.auth.email-outbox.preserve-rabbit-observability";
 
     private static final Set<String> RABBIT_OBSERVABILITY_AUTO_CONFIGURATIONS = Set.of(
-            "org.springframework.boot.actuate.autoconfigure.amqp.RabbitHealthContributorAutoConfiguration",
-            "org.springframework.boot.actuate.autoconfigure.metrics.amqp.RabbitMetricsAutoConfiguration"
+            "org.springframework.boot.amqp.autoconfigure.health.RabbitHealthContributorAutoConfiguration",
+            "org.springframework.boot.amqp.autoconfigure.metrics.RabbitMetricsAutoConfiguration"
     );
 
     private Environment environment;
