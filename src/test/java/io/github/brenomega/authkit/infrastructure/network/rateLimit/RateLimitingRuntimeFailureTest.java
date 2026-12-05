@@ -51,9 +51,9 @@ public class RateLimitingRuntimeFailureTest {
                 org.mockito.ArgumentMatchers.<Supplier<BucketConfiguration>>any())).thenReturn(bucket);
         when(bucket.tryConsume(1)).thenThrow(new RuntimeException("Simulated Redis Command Timeout"));
 
-        Field proxyManagerField = RateLimitingFilter.class.getDeclaredField("proxyManager");
-        proxyManagerField.setAccessible(true);
-        proxyManagerField.set(filter, proxyManager);
+        Field distributedField = RateLimitingFilter.class.getDeclaredField("distributed");
+        distributedField.setAccessible(true);
+        distributedField.set(filter, (Supplier<ProxyManager<byte[]>>) () -> proxyManager);
 
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRequestURI("/api/v1/auth/login");
