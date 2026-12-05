@@ -772,6 +772,30 @@ class OAuthProviderServiceTest extends PostgresIntegrationTestSupport {
                 .andExpect(header().string("Location", org.hamcrest.Matchers.startsWith(
                         "http://localhost:3000/oauth/authorize?transaction=")));
 
+        mockMvc.perform(post("/oauth2/authorize")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_FORM_URLENCODED)
+                        .formField("response_type", "code")
+                        .formField("client_id", client.getClientId())
+                        .formField("redirect_uri", "https://client.example/callback")
+                        .formField("scope", "openid")
+                        .formField("state", "form-state")
+                        .formField("code_challenge", pkceChallenge(verifier))
+                        .formField("code_challenge_method", "S256"))
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", org.hamcrest.Matchers.startsWith(
+                        "http://localhost:3000/oauth/authorize?transaction=")));
+
+        mockMvc.perform(post("/oauth2/authorize")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_FORM_URLENCODED)
+                        .formField("response_type", "code")
+                        .formField("client_id", client.getClientId())
+                        .formField("redirect_uri", "https://client.example/callback")
+                        .formField("scope", "openid")
+                        .formField("state", "form-state"))
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", org.hamcrest.Matchers.startsWith(
+                        "https://client.example/callback?error=invalid_request")));
+
         mockMvc.perform(post("/oauth2/token")
                         .contentType(org.springframework.http.MediaType.APPLICATION_FORM_URLENCODED)
                         .param("grant_type", "client_credentials")

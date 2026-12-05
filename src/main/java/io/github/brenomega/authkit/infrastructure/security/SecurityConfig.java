@@ -130,7 +130,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/email-confirmation/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/email-change/confirm").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/password-recovery/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/oauth2/token").permitAll()
+                .requestMatchers(HttpMethod.POST, "/oauth2/token", "/oauth2/authorize").permitAll()
                 .requestMatchers(HttpMethod.GET, "/oauth2/authorize").permitAll()
                 .requestMatchers(HttpMethod.POST, "/oauth2/revoke", "/oauth2/introspect").permitAll()
                 .requestMatchers(HttpMethod.GET, "/oauth2/userinfo").permitAll()

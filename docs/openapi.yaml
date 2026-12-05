@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: AuthKit API
-  version: 0.1.0-rc.3
+  version: 0.1.0-rc.4
   description: Static integration contract. Runtime documentation endpoints are intentionally disabled.
 servers:
   - url: https://auth.example.com
@@ -221,6 +221,29 @@ paths:
         '302': {description: 'Redirect to the operator UI, or a validated client redirect carrying a standard OAuth error', headers: {Location: {schema: {type: string, format: uri}}}}
         '400': {$ref: '#/components/responses/OAuthError'}
         '401': {$ref: '#/components/responses/Error'}
+    post:
+      security: []
+      description: Starts the same Authorization Code transaction using a form-encoded authentication request.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [response_type, client_id, redirect_uri, scope, state, code_challenge, code_challenge_method]
+              properties:
+                response_type: {type: string, enum: [code]}
+                client_id: {type: string, minLength: 1, maxLength: 128}
+                redirect_uri: {type: string, format: uri, maxLength: 512}
+                scope: {type: string, minLength: 1}
+                state: {type: string, minLength: 1, maxLength: 255}
+                code_challenge: {type: string, pattern: '^[A-Za-z0-9_-]{43,128}$'}
+                code_challenge_method: {type: string, enum: [S256]}
+                nonce: {type: string, minLength: 1, maxLength: 255}
+      responses:
+        '302': {description: 'Redirect to the operator UI, or a validated client redirect carrying a standard OAuth error', headers: {Location: {schema: {type: string, format: uri}}}}
+        '400': {$ref: '#/components/responses/OAuthError'}
+        '415': {description: Unsupported media type}
   /api/v1/oauth2/authorize/transactions/{transaction}:
     parameters:
       - {name: transaction, in: path, required: true, schema: {type: string, minLength: 32, maxLength: 512}}

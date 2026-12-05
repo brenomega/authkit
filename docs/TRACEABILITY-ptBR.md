@@ -43,7 +43,7 @@ Esta matriz pública relaciona os requisitos da v0.1 ao contrato implementado e 
 | AK-033 | Support matrix experimental/não suportado, honesto e opt-in | Matriz bilíngue/isolação | Defaults/regressão | IMPLEMENTADO |
 | AK-034 | Prod Redis/direct/SMTP TLS/HIBP/fail-closed/TTL≤300; alternativa Resend | Config prod/golden | Validator/provider/Compose | VERIFICADO LOCALMENTE |
 | AK-035 | Remover phone de modelo/DB/DTO/export/OpenAPI/docs | User/contracts; V15 | Compile/search/migração | VERIFICADO LOCALMENTE |
-| AK-036 | Candidato coerente e evidência ligada a árvore/digest | `0.1.0-rc.3`, changelog/automação | Evidência local liga HEAD baseline, manifests da árvore e ID imutável; registry pendente | VERIFICADO LOCALMENTE; PROVA EXTERNA PENDENTE |
+| AK-036 | Candidato coerente e evidência ligada a árvore/digest | `0.1.0-rc.4`, changelog/automação | Evidência local liga HEAD baseline, manifests da árvore e ID imutável; registry pendente | VERIFICADO LOCALMENTE; PROVA EXTERNA PENDENTE |
 | AK-037 | `ACCEPTED` é aceitação do provider, nunca inbox | Outbox/provider; V22 | Migration/provider/linha SMTP local | VERIFICADO LOCALMENTE; PROVIDERS REAIS PENDENTES |
 
 A release permanece `NO-GO` enquanto qualquer gate estiver `NÃO COMPROVADO` ou pendente. O Gate 16 fecha diretamente quando o candidate congelado tiver zero P0/P1 GA ativo e cada acceptance criterion correspondente estiver comprovado contra esse mesmo candidate.

@@ -2,6 +2,11 @@
 
 All notable changes are documented here. AuthKit uses Semantic Versioning; compatibility is maintained within `0.1.x`, and a future `0.2.0` may include documented breaking changes.
 
+## [0.1.0-rc.4] - Release candidate
+
+- Accept form-encoded OpenID Connect authorization requests with the existing PKCE S256 and redirect checks.
+- Build and attest operator downloads and the OCI index from the official candidate tag.
+
 ## [0.1.0-rc.3] - Unreleased
 
 - Retry Redis-backed abuse coordination after transient startup failures and report unavailable mandatory protection in aggregate health.

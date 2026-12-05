@@ -2,7 +2,7 @@
 
 [English](RELEASING.md) | [Português (Brasil)](RELEASING-ptBR.md)
 
-English is authoritative when translations differ. The repository currently identifies an unpublished `0.1.0-rc.3` implementation candidate. A candidate build is evidence for audit; it is not authorization to tag, publish, promote, deploy, or accept risk.
+English is authoritative when translations differ. The repository identifies `0.1.0-rc.4` as a candidate for release-gate validation. A candidate build provides audit evidence. Publication requires the maintainer's authorization.
 
 ## Candidate freeze
 
@@ -22,3 +22,5 @@ CI is supporting evidence only when it ran against the same frozen commit/tree. 
 Run `testing/release/build-candidate-evidence.sh --multiarch --require-scans`. The `operator-assets` directory contains the source, JAR, CycloneDX SBOMs, `release.json` and `checksums.sha256` expected by the [installation guide](INSTALL.md). Check both platforms in the exported OCI index and record the verified registry digest when distribution is authorized.
 
 For an authorized distribution, use a clean approved commit. Publish provenance attestations from the official repository for the checksum manifest, source archive, JAR and exact OCI index digest. Bind the attestations to the version ref and source commit. Run the installation guide verification commands against a clean download before counting the operator proof.
+
+An authorized `v0.1.0-rc.N` tag runs the [candidate workflow](../.github/workflows/release-candidate.yml) in the official repository. It builds from the tag, verifies the registry index digest, publishes attestations, and stages the operator assets in a draft prerelease. Download the draft assets and verify the tag, commit, checksums and attestations before making the prerelease visible. Mark the published candidate as a prerelease and keep it excluded from the latest-release selection.

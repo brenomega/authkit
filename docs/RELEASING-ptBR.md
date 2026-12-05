@@ -4,7 +4,7 @@
 
 O inglês é autoritativo quando houver divergência de tradução.
 
-O repositório identifica o candidato não publicado `0.1.0-rc.3`. Build candidato é evidência para auditoria; não autoriza tag, publicação, promoção, implantação nem aceitação de risco.
+O repositório identifica `0.1.0-rc.4` como candidato para validação dos gates. O build candidato fornece evidência para auditoria. A publicação requer autorização do mantenedor.
 
 1. Registre branch, HEAD, status completo e checksum do patch. Se a árvore estiver dirty, identifique-a como candidato de árvore e não atribua as mudanças apenas ao HEAD.
 2. Mantenha revision/changelist, changelog, OpenAPI, docs, labels OCI e manifesto de evidência coerentes.
@@ -22,3 +22,5 @@ CI só é evidência quando executado no mesmo commit/árvore congelado. Runs hi
 Execute `testing/release/build-candidate-evidence.sh --multiarch --require-scans`. O diretório `operator-assets` contém o pacote-fonte, o JAR, os SBOMs CycloneDX, `release.json` e `checksums.sha256` esperados pelo [guia de instalação](INSTALL-ptBR.md). Confira as duas plataformas no índice OCI exportado e registre o digest verificado no registry quando a distribuição for autorizada.
 
 Para uma distribuição autorizada, use um commit aprovado e limpo. Publique atestações de proveniência do repositório oficial para o manifesto de checksums, o pacote-fonte, o JAR e o digest exato do índice OCI. Vincule as atestações à referência da versão e ao commit de origem. Execute os comandos de verificação do guia de instalação em um download limpo antes de contabilizar a prova do operador.
+
+Uma tag autorizada `v0.1.0-rc.N` executa o [workflow do candidato](../.github/workflows/release-candidate.yml) no repositório oficial. Ele compila a partir da tag, verifica o digest do índice no registry, publica as atestações e disponibiliza os artefatos do operador em uma pré-release em rascunho. Baixe os artefatos do rascunho e verifique tag, commit, checksums e atestações antes de tornar a pré-release visível. Marque o candidato publicado como pré-release e mantenha-o fora da seleção de release mais recente.

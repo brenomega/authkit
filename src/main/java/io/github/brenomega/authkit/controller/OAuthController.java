@@ -104,6 +104,21 @@ public class OAuthController {
         return ResponseEntity.status(302).header(HttpHeaders.LOCATION, location).build();
     }
 
+    /** Accepts the OpenID Connect form serialization of the same authorization request. */
+    @PostMapping(path = "/oauth2/authorize", consumes = "application/x-www-form-urlencoded")
+    public ResponseEntity<Void> beginFormAuthorization(
+            @RequestParam(value = "response_type", required = false) String responseType,
+            @RequestParam(value = "client_id", required = false) String clientId,
+            @RequestParam(value = "redirect_uri", required = false) String redirectUri,
+            @RequestParam(value = "scope", required = false) String scope,
+            @RequestParam(value = "state", required = false) String state,
+            @RequestParam(value = "code_challenge", required = false) String codeChallenge,
+            @RequestParam(value = "code_challenge_method", required = false) String codeChallengeMethod,
+            @RequestParam(value = "nonce", required = false) String nonce) {
+        return beginAuthorization(responseType, clientId, redirectUri, scope, state, codeChallenge,
+                codeChallengeMethod, nonce);
+    }
+
     @GetMapping("/api/v1/oauth2/authorize/transactions/{transaction}")
     public ApiResponse<OAuthAuthorizationTransactionResponse> authorizationTransaction(
             @org.springframework.web.bind.annotation.PathVariable String transaction,
