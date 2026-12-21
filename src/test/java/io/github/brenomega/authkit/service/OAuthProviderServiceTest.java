@@ -253,6 +253,15 @@ class OAuthProviderServiceTest extends PostgresIntegrationTestSupport {
                 client.getClientId(), null, verifier);
         assertTrue(Long.parseLong(tokenClaim(freshTokens.idToken(), "auth_time")) > originalTime);
 
+        Thread.sleep(2100);
+        String shortAge = queryParameter(oauthProviderService.beginAuthorization("code", client.getClientId(),
+                redirect, "openid", "short-age", challenge, "S256", null, null, "1", null, null, null), "transaction");
+        assertTrue(oauthProviderService.authorizationTransaction(shortAge, fresh).reauthenticationRequired());
+        Jwt ageReauthenticated = jwtDecoder.decode(authService.issueLoginForVerifiedUser(user, List.of("pwd"), "oidc_short_age_login").response().accessToken());
+        Thread.sleep(1100); // Time spent after the required login must not restart the login loop.
+        assertFalse(oauthProviderService.authorizationTransaction(shortAge, ageReauthenticated).reauthenticationRequired());
+        assertNotNull(queryParameter(oauthProviderService.resumeAuthorization(shortAge, ageReauthenticated, true), "code"));
+
         String hinted = queryParameter(oauthProviderService.beginAuthorization("code", client.getClientId(),
                 redirect, "openid", "hinted", challenge, "S256", null, "none", null, freshTokens.idToken(), null, null), "transaction");
         assertNotNull(queryParameter(oauthProviderService.resumeAuthorization(hinted, fresh, true), "code"));

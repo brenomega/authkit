@@ -296,8 +296,11 @@ public class OAuthProviderService {
             return authenticatedAt == null
                     || authenticatedAt.getEpochSecond() <= transaction.getCreatedAt().getEpochSecond();
         }
+        // Evaluate freshness at the authorization request. Authentication completed
+        // during that transaction satisfies its age requirement; time spent on consent
+        // must not force the resource owner through an endless login loop.
         return maxAge != null && (authenticatedAt == null
-                || Duration.between(authenticatedAt, Instant.now()).compareTo(Duration.ofSeconds(maxAge)) > 0);
+                || Duration.between(authenticatedAt, transaction.getCreatedAt()).compareTo(Duration.ofSeconds(maxAge)) > 0);
     }
 
     /**
