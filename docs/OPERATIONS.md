@@ -57,7 +57,10 @@ The Compose Redis backup mode runs authenticated `redis-cli --rdb` inside the un
 Upgrade note: migration V27 invalidates in-flight social redirect transactions
 created before consent versions were bound to the transaction. Users must restart
 those short-lived redirects after upgrade; no account or accepted-consent ledger
-is deleted. V28 adds durable recovery activation and its JDBC retry receipts.
+is deleted. V28 adds durable recovery activation and its JDBC retry receipts. V29
+adds optional OIDC interaction, authentication-time and issued-token linkage
+columns. Existing users and authorization records are preserved; pre-upgrade
+codes lack the new issuance linkage and expire under the original TTL.
 
 Introduce a new RSA signing key and `kid`, retain the previous public key for at least the maximum issued-token lifetime, verify a downstream JWKS consumer refreshes, then revoke/remove the old key. Rotate worker, Redis, database, provider and MFA-encryption secrets with their documented previous-key windows where supported. Audit pepper uses coordinated invalidation with no online overlap: follow [key rotation](runbooks/key-rotation.md), including maintenance, dependent-state invalidation and historical audit verification.
 

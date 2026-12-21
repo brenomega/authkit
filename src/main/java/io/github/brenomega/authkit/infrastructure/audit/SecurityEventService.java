@@ -283,7 +283,8 @@ public class SecurityEventService {
 
     private boolean isCritical(SecurityEventType type, String reason) {
         return switch (type) {
-            case BOOTSTRAP, ACCOUNT_LOCKED, REFRESH_TOKEN_REUSE_DETECTED, ADMIN_ACTION,
+            case BOOTSTRAP, ACCOUNT_LOCKED, REFRESH_TOKEN_REUSE_DETECTED,
+                    OAUTH_AUTHORIZATION_CODE_REUSE_DETECTED, ADMIN_ACTION,
                     OAUTH_CLIENT_CREATED, OAUTH_CLIENT_UPDATED,
                     PASSWORD_CHANGED, PASSWORD_RESET_COMPLETED, EMAIL_VERIFIED,
                     EMAIL_CHANGE_REQUESTED, EMAIL_CHANGE_FAILED,

@@ -58,6 +58,10 @@ Nota de upgrade: a migration V27 invalida transações de redirect social em and
 criadas antes da vinculação das versões de consentimento. Usuários devem reiniciar
 esses redirects curtos após o upgrade; nenhuma conta ou ledger de consentimento
 aceito é removido. V28 adiciona ativação durável de recovery e recibos de retry JDBC.
+V29 adiciona colunas opcionais de interação OIDC, instante de autenticação e
+vínculo dos tokens emitidos. Usuários e registros de autorização existentes são
+preservados. Codes anteriores ao upgrade expiram sob o TTL original e carecem
+do novo vínculo de emissão.
 
 Introduza nova chave RSA e `kid`, mantenha a pública anterior pelo maior lifetime emitido, valide refresh de JWKS downstream e então revogue/remova a antiga. Rotacione worker, Redis, banco, providers e chave MFA usando janelas anteriores quando suportadas. Pepper usa invalidação coordenada sem overlap online: siga [rotação de chaves](runbooks/key-rotation.md), incluindo manutenção, invalidação dos estados dependentes e verificação histórica de audit.
 

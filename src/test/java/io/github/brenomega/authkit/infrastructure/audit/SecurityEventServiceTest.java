@@ -156,6 +156,23 @@ class SecurityEventServiceTest {
         assertEquals(1.0, meters.find("security.audit.fail_closed").counter().count());
     }
 
+    @Test
+    @DisplayName("Authorization-code replay audit is synchronous and fails closed")
+    void authorizationCodeReplayAuditFailsClosed() {
+        SecurityEventWriter writer = mock(SecurityEventWriter.class);
+        doThrow(new IllegalStateException("database unavailable"))
+                .when(writer).persistCritical(any(SecurityEvent.class));
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        SecurityEventService service = service(writer, meters);
+
+        assertThrows(AuditUnavailableException.class, () -> service.recordForEmail(
+                SecurityEventType.OAUTH_AUTHORIZATION_CODE_REUSE_DETECTED,
+                SecurityEventOutcome.DENIED, SecurityEventSeverity.CRITICAL,
+                "user@example.com", "oauth_authorization_code_reuse_detected"));
+        verify(writer).persistCritical(any(SecurityEvent.class));
+        assertEquals(1.0, meters.find("security.audit.fail_closed").counter().count());
+    }
+
 @SuppressWarnings("null")
 @Test
     @DisplayName("Noncritical audit persistence failure records a drop without failing the operation")
