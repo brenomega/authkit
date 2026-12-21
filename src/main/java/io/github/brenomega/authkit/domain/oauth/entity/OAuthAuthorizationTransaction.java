@@ -46,6 +46,12 @@ public class OAuthAuthorizationTransaction {
     private Instant expiresAt;
     @Column(name = "consumed_at")
     private Instant consumedAt;
+    @Column(name = "prompt", length = 64, updatable = false)
+    private String prompt;
+    @Column(name = "max_age_seconds", updatable = false)
+    private Long maxAgeSeconds;
+    @Column(name = "hint_subject", updatable = false)
+    private UUID hintSubject;
     protected OAuthAuthorizationTransaction() {}
     public OAuthAuthorizationTransaction(
             String tokenHash,
@@ -57,7 +63,10 @@ public class OAuthAuthorizationTransaction {
             String codeChallenge,
             String method,
             Instant now,
-            Instant expiresAt) {
+            Instant expiresAt,
+            String prompt,
+            Long maxAgeSeconds,
+            UUID hintSubject) {
         this.tokenHash = tokenHash;
         this.clientId = clientId;
         this.redirectUri = redirectUri;
@@ -68,6 +77,9 @@ public class OAuthAuthorizationTransaction {
         this.codeChallengeMethod = method;
         this.createdAt = now;
         this.expiresAt = expiresAt;
+        this.prompt = prompt;
+        this.maxAgeSeconds = maxAgeSeconds;
+        this.hintSubject = hintSubject;
     }
     public UUID getId() {
         return id;
@@ -107,6 +119,26 @@ public class OAuthAuthorizationTransaction {
 
     public Instant getExpiresAt() {
         return expiresAt;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public String getPrompt() {
+        return prompt;
+    }
+
+    public boolean hasPrompt(String value) {
+        return prompt != null && split(prompt).contains(value);
+    }
+
+    public Long getMaxAgeSeconds() {
+        return maxAgeSeconds;
+    }
+
+    public UUID getHintSubject() {
+        return hintSubject;
     }
 
     public Instant getConsumedAt() {

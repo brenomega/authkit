@@ -4,6 +4,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashSet;
@@ -50,6 +51,7 @@ import io.github.brenomega.authkit.exception.AuthenticationCapacityExceededExcep
 import io.github.brenomega.authkit.exception.InvalidOAuthRequestException;
 import io.github.brenomega.authkit.exception.OAuthProtocolException;
 import io.github.brenomega.authkit.exception.OAuthRefreshReplayException;
+import io.github.brenomega.authkit.exception.OAuthCodeReplayException;
 import io.github.brenomega.authkit.exception.UserNotFoundException;
 import io.github.brenomega.authkit.infrastructure.audit.SecurityEventOutcome;
 import io.github.brenomega.authkit.infrastructure.audit.SecurityEventService;
@@ -70,8 +72,13 @@ import io.github.brenomega.authkit.repository.UserRepository;
 import io.github.brenomega.authkit.repository.OAuthAuthorizationTransactionRepository;
 import io.github.brenomega.authkit.repository.OAuthRefreshTokenFamilyRepository;
 import io.github.brenomega.authkit.repository.OAuthRefreshTokenRepository;
+import io.github.brenomega.authkit.service.spi.TokenStorage;
+import io.github.brenomega.authkit.service.spi.SessionMetadata;
 
 import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.crypto.RSASSAVerifier;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jwt.SignedJWT;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.proc.JWSKeySelector;
 import com.nimbusds.jose.proc.JWSVerificationKeySelector;
@@ -117,6 +124,8 @@ public class OAuthProviderService {
     private final OAuthRefreshTokenRepository refreshTokenRepository;
     private final OAuthTransactionCodec transactionCodec;
     private final OAuthAccountTokenStateService accountTokenStateService;
+    private final TokenStorage tokenStorage;
+    private final JwtKeyService jwtKeyService;
 
     public OAuthProviderService(OAuthClientRepository clientRepository,
                                 OAuthAuthorizationCodeRepository authorizationCodeRepository,
@@ -134,7 +143,8 @@ public class OAuthProviderService {
                                 OAuthRefreshTokenFamilyRepository refreshFamilyRepository,
                                 OAuthRefreshTokenRepository refreshTokenRepository,
                                 OAuthTransactionCodec transactionCodec,
-                                OAuthAccountTokenStateService accountTokenStateService) {
+                                OAuthAccountTokenStateService accountTokenStateService,
+                                TokenStorage tokenStorage) {
         this.clientRepository = clientRepository;
         this.authorizationCodeRepository = authorizationCodeRepository;
         this.consentRepository = consentRepository;
@@ -151,6 +161,8 @@ public class OAuthProviderService {
         this.refreshTokenRepository = refreshTokenRepository;
         this.transactionCodec = transactionCodec;
         this.accountTokenStateService = accountTokenStateService;
+        this.tokenStorage = tokenStorage;
+        this.jwtKeyService = jwtKeyService;
         this.oauthJwtDecoder = oauthJwtDecoder(jwtKeyService, tokenRevocationService, accountTokenStateService);
     }
 
@@ -161,6 +173,15 @@ public class OAuthProviderService {
     @Transactional
     public String beginAuthorization(String responseType, String clientId, String redirectUri, String scope,
                                      String state, String codeChallenge, String codeChallengeMethod, String nonce) {
+        return beginAuthorization(responseType, clientId, redirectUri, scope, state, codeChallenge,
+                codeChallengeMethod, nonce, null, null, null, null, null);
+    }
+
+    @Transactional
+    public String beginAuthorization(String responseType, String clientId, String redirectUri, String scope,
+                                     String state, String codeChallenge, String codeChallengeMethod, String nonce,
+                                     String prompt, String maxAge, String idTokenHint, String requestObject,
+                                     String requestUri) {
         ensureEnabled();
         if (clientId == null || clientId.isBlank()) {
             throw new OAuthProtocolException("invalid_request", "client_id is required");
@@ -168,6 +189,12 @@ public class OAuthProviderService {
         OAuthClient client = loadEnabledClient(clientId);
         if (!client.getRedirectUris().contains(redirectUri)) {
             throw new OAuthProtocolException("invalid_request", "Invalid redirect_uri");
+        }
+        if (requestObject != null) {
+            return redirectWithError(redirectUri, "request_not_supported", "Request Objects are not supported", state);
+        }
+        if (requestUri != null) {
+            return redirectWithError(redirectUri, "request_uri_not_supported", "Request URIs are not supported", state);
         }
         if (!"code".equals(responseType)) {
             return redirectWithError(
@@ -190,16 +217,87 @@ public class OAuthProviderService {
         if (nonce != null && (nonce.isBlank() || nonce.length() > 255)) {
             return redirectWithError(redirectUri, "invalid_request", "nonce must contain 1 to 255 characters", state);
         }
+        Set<String> prompts = parseScopes(prompt == null ? "" : prompt);
+        if (prompt != null && (prompt.length() > 64 || prompts.isEmpty()
+                || !Set.of("none", "login", "consent", "select_account").containsAll(prompts)
+                || (prompts.contains("none") && prompts.size() != 1))) {
+            return redirectWithError(redirectUri, "invalid_request", "Invalid prompt", state);
+        }
+        if (prompts.contains("select_account")) {
+            return redirectWithError(redirectUri, "account_selection_required", "Account selection is unavailable", state);
+        }
+        Long maxAgeSeconds = null;
+        if (maxAge != null) {
+            try {
+                if (!maxAge.matches("[0-9]{1,19}")) throw new NumberFormatException();
+                maxAgeSeconds = Long.parseLong(maxAge);
+            } catch (NumberFormatException ex) {
+                return redirectWithError(redirectUri, "invalid_request", "Invalid max_age", state);
+            }
+        }
+        UUID hintSubject = null;
+        if (idTokenHint != null) {
+            hintSubject = verifiedHintSubject(idTokenHint, clientId).orElse(null);
+            if (hintSubject == null) {
+                return redirectWithError(redirectUri, "invalid_request", "Invalid id_token_hint", state);
+            }
+        }
         abuseThrottleService.checkClient(AbuseRateLimitPolicy.OAUTH_CLIENT, clientId);
         var issued = transactionCodec.issue();
         Instant now = Instant.now();
         authorizationTransactionRepository.save(new OAuthAuthorizationTransaction(
                 issued.hash(), clientId, redirectUri, scopes, state, nonce, codeChallenge,
                 codeChallengeMethod, now,
-                now.plusSeconds(authProperties.getOauth().getAuthorizationCodeTtlMinutes() * 60)));
+                now.plusSeconds(authProperties.getOauth().getAuthorizationCodeTtlMinutes() * 60),
+                prompt, maxAgeSeconds, hintSubject));
         return authProperties.getOauth().getAuthorizationUiUrl()
                 + (authProperties.getOauth().getAuthorizationUiUrl().contains("?") ? "&" : "?")
-                + "transaction=" + urlEncode(issued.raw());
+                + "transaction=" + urlEncode(issued.raw())
+                + (prompt == null ? "" : "&prompt=" + urlEncode(prompt))
+                + (maxAgeSeconds == null ? "" : "&max_age=" + maxAgeSeconds);
+    }
+
+    /** A hint identifies an account; it never authenticates the caller. */
+    private Optional<UUID> verifiedHintSubject(String value, String clientId) {
+        try {
+            SignedJWT hint = SignedJWT.parse(value);
+            String kid = hint.getHeader().getKeyID();
+            if (kid == null || !JWSAlgorithm.RS256.equals(hint.getHeader().getAlgorithm())
+                    || !jwtKeyService.isPublishedKid(kid)
+                    || !(jwtKeyService.publishedPublicJwkSet().getKeyByKeyId(kid) instanceof RSAKey key)
+                    || !hint.verify(new RSASSAVerifier(key))) {
+                return Optional.empty();
+            }
+            var claims = hint.getJWTClaimsSet();
+            if (!authProperties.getJwt().getIssuer().equals(claims.getIssuer())
+                    || !claims.getAudience().contains(clientId)
+                    || !JwtTokenUse.ID_TOKEN.equals(claims.getStringClaim(JwtTokenUse.CLAIM))
+                    || claims.getSubject() == null) {
+                return Optional.empty();
+            }
+            return Optional.of(UUID.fromString(claims.getSubject()));
+        } catch (com.nimbusds.jose.JOSEException | java.text.ParseException | IllegalArgumentException ex) {
+            return Optional.empty();
+        }
+    }
+
+    private Instant authenticationTime(Jwt principal) {
+        if (principal.getId() == null || principal.getId().isBlank()) return null;
+        return tokenStorage.findSessionMetadata(principal.getSubject(), principal.getId())
+                .filter(metadata -> !metadata.initialAmr().isEmpty())
+                .map(SessionMetadata::createdAt).orElse(null);
+    }
+
+    private boolean requiresReauthentication(OAuthAuthorizationTransaction transaction, Instant authenticatedAt) {
+        Long maxAge = transaction.getMaxAgeSeconds();
+        if (transaction.hasPrompt("login") || Long.valueOf(0).equals(maxAge)) {
+            // Redis stores original session creation to whole seconds. Require a later
+            // second so an earlier session in the same second cannot satisfy reauthentication.
+            return authenticatedAt == null
+                    || authenticatedAt.getEpochSecond() <= transaction.getCreatedAt().getEpochSecond();
+        }
+        return maxAge != null && (authenticatedAt == null
+                || Duration.between(authenticatedAt, Instant.now()).compareTo(Duration.ofSeconds(maxAge)) > 0);
     }
 
     /**
@@ -213,10 +311,26 @@ public class OAuthProviderService {
         User user = loadActiveUser(principal);
         OAuthConsent consent = consentRepository.findByUserIdAndClientIdAndRevokedAtIsNull(
                 user.getId(), client.getClientId()).orElse(null);
-        boolean consentRequired = consent == null || !consent.includes(transaction.getScopes());
+        boolean consentRequired = transaction.hasPrompt("consent") || consent == null
+                || !consent.includes(transaction.getScopes());
         return new OAuthAuthorizationTransactionResponse(client.getClientId(), client.getDisplayName(),
                 transaction.getScopes(), consentRequired,
-                Math.max(0, transaction.getExpiresAt().getEpochSecond() - Instant.now().getEpochSecond()));
+                Math.max(0, transaction.getExpiresAt().getEpochSecond() - Instant.now().getEpochSecond()),
+                transaction.getPrompt(), transaction.getMaxAgeSeconds(),
+                requiresReauthentication(transaction, authenticationTime(principal)));
+    }
+
+    /** Ends a silent transaction when the operator UI cannot silently establish a session. */
+    @Transactional
+    public String silentLoginUnavailable(String rawTransaction) {
+        OAuthAuthorizationTransaction transaction = loadAuthorizationTransaction(rawTransaction);
+        if (!transaction.hasPrompt("none")) {
+            throw new OAuthProtocolException("invalid_request", "This transaction permits interaction");
+        }
+        if (authorizationTransactionRepository.consume(transaction.getId(), Instant.now()) != 1) {
+            throw new OAuthProtocolException("invalid_request", "Authorization transaction is expired or already used");
+        }
+        return redirectWithError(transaction.getRedirectUri(), "login_required", "No authenticated session", transaction.getState());
     }
 
     /**
@@ -239,10 +353,24 @@ public class OAuthProviderService {
         }
         OAuthClient client = loadEnabledClient(transaction.getClientId());
         User user = loadActiveUser(principal);
+        Instant authenticatedAt = authenticationTime(principal);
+        if ((transaction.getHintSubject() != null && !transaction.getHintSubject().equals(user.getId()))
+                || requiresReauthentication(transaction, authenticatedAt)) {
+            return redirectWithError(transaction.getRedirectUri(), "login_required",
+                    "Fresh authentication is required", transaction.getState());
+        }
+        if (transaction.hasPrompt("none")) {
+            OAuthConsent consent = consentRepository.findByUserIdAndClientIdAndRevokedAtIsNull(
+                    user.getId(), client.getClientId()).orElse(null);
+            if (consent == null || !consent.includes(transaction.getScopes())) {
+                return redirectWithError(transaction.getRedirectUri(), "consent_required",
+                        "Interactive consent is required", transaction.getState());
+            }
+        }
         ensureConsent(user, client, transaction.getScopes(), true);
         return issueAuthorizationCode(user, client, transaction.getRedirectUri(), transaction.getScopes(),
                 principal.getClaimAsStringList("amr"), transaction.getCodeChallenge(),
-                transaction.getCodeChallengeMethod(), transaction.getNonce(), transaction.getState());
+                transaction.getCodeChallengeMethod(), transaction.getNonce(), transaction.getState(), authenticatedAt);
     }
 
     private User loadActiveUser(Jwt principal) {
@@ -315,7 +443,8 @@ public class OAuthProviderService {
                 request.codeChallengeMethod(),
                 request.nonce(),
                 now,
-                now.plusSeconds(authProperties.getOauth().getAuthorizationCodeTtlMinutes() * 60)));
+                now.plusSeconds(authProperties.getOauth().getAuthorizationCodeTtlMinutes() * 60),
+                authenticationTime(principal)));
 
         securityEventService.recordForAuthenticatedUser(
                 SecurityEventType.OAUTH_AUTHORIZATION_CODE_ISSUED,
@@ -331,7 +460,7 @@ public class OAuthProviderService {
                 authProperties.getOauth().getAuthorizationCodeTtlMinutes() * 60);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = {OAuthRefreshReplayException.class, OAuthCodeReplayException.class})
     public OAuthTokenResponse token(String grantType,
                                     String code,
                                     String redirectUri,
@@ -350,7 +479,7 @@ public class OAuthProviderService {
      *
      * @throws OAuthRefreshReplayException when a refresh family is treated as compromised
      */
-    @Transactional(noRollbackFor = OAuthRefreshReplayException.class)
+    @Transactional(noRollbackFor = {OAuthRefreshReplayException.class, OAuthCodeReplayException.class})
     public OAuthTokenResponse token(String grantType,
                                     String code,
                                     String redirectUri,
@@ -389,9 +518,7 @@ public class OAuthProviderService {
         }
 
         String codeHash = TokenHasher.sha256Hex(code);
-        OAuthAuthorizationCode authorizationCode = authorizationCodeRepository.findByCodeHash(codeHash)
-                .filter(existing -> existing.getConsumedAt() == null)
-                .filter(existing -> existing.getExpiresAt().isAfter(Instant.now()))
+        OAuthAuthorizationCode authorizationCode = authorizationCodeRepository.findByCodeHashForUpdate(codeHash)
                 .filter(existing -> existing.getClientId().equals(client.getClientId()))
                 .filter(existing -> existing.getRedirectUri().equals(redirectUri))
                 .orElseThrow(() -> new OAuthProtocolException(
@@ -400,6 +527,11 @@ public class OAuthProviderService {
 
         if (client.isRequirePkce() && !pkceMatches(codeVerifier, authorizationCode.getCodeChallenge())) {
             throw new OAuthProtocolException("invalid_grant", "PKCE verification failed");
+        }
+
+        if (authorizationCode.getConsumedAt() != null) {
+            revokeReplayedCode(authorizationCode);
+            throw new OAuthCodeReplayException();
         }
 
         if (authorizationCodeRepository.consume(codeHash, Instant.now()) != 1) {
@@ -417,8 +549,12 @@ public class OAuthProviderService {
         IssuedRefreshToken issuedRefresh = authorizationCode.getScopes().contains("offline_access")
                 ? issueRefreshTokenFamily(user, client, authorizationCode.getScopes(), authorizationCode.getAmr())
                 : null;
-        String accessToken = issueAccessToken(user, client, authorizationCode.getScopes(), authorizationCode.getAmr(),
+        IssuedAccessToken accessToken = issueAccessToken(user, client, authorizationCode.getScopes(), authorizationCode.getAmr(),
                 issuedRefresh == null ? null : issuedRefresh.familyId());
+        if (authorizationCodeRepository.bindIssuedTokens(codeHash, accessToken.jti(), accessToken.expiresAt(),
+                issuedRefresh == null ? null : issuedRefresh.familyId()) != 1) {
+            throw new IllegalStateException("Consumed authorization code disappeared during exchange");
+        }
         String idToken = authorizationCode.getScopes().contains("openid")
                 ? issueIdToken(user, client, authorizationCode)
                 : null;
@@ -432,12 +568,27 @@ public class OAuthProviderService {
                 Map.of("client_id", client.getClientId()));
 
         return new OAuthTokenResponse(
-                accessToken,
+                accessToken.value(),
                 idToken,
                 issuedRefresh == null ? null : issuedRefresh.rawToken(),
                 "Bearer",
                 authProperties.getToken().getAccessTokenTtlSeconds(),
                 String.join(" ", authorizationCode.getScopes()));
+    }
+
+    private void revokeReplayedCode(OAuthAuthorizationCode code) {
+        tokenRevocationService.revoke(code.getIssuedAccessJti(), code.getIssuedAccessExpiresAt());
+        if (code.getIssuedRefreshFamilyId() != null) {
+            refreshFamilyRepository.findByIdForUpdate(code.getIssuedRefreshFamilyId()).ifPresent(family -> {
+                Instant now = Instant.now();
+                family.revoke(now, true);
+                refreshTokenRepository.findByFamilyId(family.getId()).forEach(token -> token.revoke(now));
+            });
+        }
+        userRepository.findById(code.getUserId()).ifPresent(user -> securityEventService.recordForTargetUser(
+                SecurityEventType.OAUTH_AUTHORIZATION_CODE_REUSE_DETECTED, SecurityEventOutcome.DENIED,
+                SecurityEventSeverity.CRITICAL, user, "oauth_authorization_code_reuse_detected",
+                Map.of("client_id", code.getClientId())));
     }
 
     @SuppressWarnings("null")
@@ -484,11 +635,11 @@ public class OAuthProviderService {
         family.rotate(replacementHash);
         refreshTokenRepository.save(new OAuthRefreshToken(replacementHash, family.getId(), now, family.getExpiresAt()));
 
-        String accessToken = issueAccessToken(user, client, family.getScopes(), family.getAmr(), family.getId());
+        IssuedAccessToken accessToken = issueAccessToken(user, client, family.getScopes(), family.getAmr(), family.getId());
         securityEventService.recordForTargetUser(
                 SecurityEventType.OAUTH_TOKEN_ISSUED, SecurityEventOutcome.SUCCESS, SecurityEventSeverity.MEDIUM,
                 user, "oauth_refresh_token_rotated", Map.of("client_id", client.getClientId()));
-        return new OAuthTokenResponse(accessToken, null, replacement, "Bearer",
+        return new OAuthTokenResponse(accessToken.value(), null, replacement, "Bearer",
                 authProperties.getToken().getAccessTokenTtlSeconds(), String.join(" ", family.getScopes()));
     }
 
@@ -784,16 +935,18 @@ public class OAuthProviderService {
         return decoder;
     }
 
-    private String issueAccessToken(User user, OAuthClient client, Set<String> scopes, Set<String> amr,
+    private IssuedAccessToken issueAccessToken(User user, OAuthClient client, Set<String> scopes, Set<String> amr,
                                     UUID refreshFamilyId) {
         Instant now = Instant.now();
+        String jti = UUID.randomUUID().toString();
+        Instant expiresAt = now.plusSeconds(authProperties.getToken().getAccessTokenTtlSeconds());
         JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .issuer(authProperties.getJwt().getIssuer())
                 .audience(List.of(client.getClientId()))
                 .subject(user.getId().toString())
-                .id(UUID.randomUUID().toString())
+                .id(jti)
                 .issuedAt(now)
-                .expiresAt(now.plusSeconds(authProperties.getToken().getAccessTokenTtlSeconds()))
+                .expiresAt(expiresAt)
                 .claim("tenant_id", user.getTenantId().toString())
                 .claim(JwtTokenUse.CLAIM, JwtTokenUse.OAUTH_ACCESS)
                 .claim("client_id", client.getClientId())
@@ -804,7 +957,7 @@ public class OAuthProviderService {
         if (refreshFamilyId != null) {
             claims.claim("refresh_family_id", refreshFamilyId.toString());
         }
-        return encode(claims.build());
+        return new IssuedAccessToken(encode(claims.build()), jti, expiresAt);
     }
 
     private String issueIdToken(User user, OAuthClient client, OAuthAuthorizationCode code) {
@@ -821,6 +974,9 @@ public class OAuthProviderService {
                 .claim("amr", List.copyOf(code.getAmr()));
         if (code.getNonce() != null && !code.getNonce().isBlank()) {
             claims.claim("nonce", code.getNonce());
+        }
+        if (code.getAuthenticationTime() != null) {
+            claims.claim("auth_time", code.getAuthenticationTime().getEpochSecond());
         }
         if (code.getScopes().contains("email")) {
             claims.claim("email", user.getEmail())
@@ -860,7 +1016,7 @@ public class OAuthProviderService {
 
     private String issueAuthorizationCode(User user, OAuthClient client, String redirectUri, Set<String> scopes,
                                           List<String> principalAmr, String challenge, String challengeMethod,
-                                          String nonce, String state) {
+                                          String nonce, String state, Instant authenticatedAt) {
         String rawCode = SecureTokenGenerator.randomUrlSafeToken(32);
         Instant now = Instant.now();
         Set<String> amr = principalAmr == null || principalAmr.isEmpty()
@@ -868,7 +1024,7 @@ public class OAuthProviderService {
         OAuthAuthorizationCode code = authorizationCodeRepository.save(new OAuthAuthorizationCode(
                 TokenHasher.sha256Hex(rawCode), client.getClientId(), user.getId(), user.getTenantId(),
                 redirectUri, scopes, amr, challenge, challengeMethod, nonce, now,
-                now.plusSeconds(authProperties.getOauth().getAuthorizationCodeTtlMinutes() * 60)));
+                now.plusSeconds(authProperties.getOauth().getAuthorizationCodeTtlMinutes() * 60), authenticatedAt));
         securityEventService.recordForAuthenticatedUser(
                 SecurityEventType.OAUTH_AUTHORIZATION_CODE_ISSUED, SecurityEventOutcome.SUCCESS,
                 SecurityEventSeverity.MEDIUM, user, "oauth_authorization_code_issued",
@@ -918,4 +1074,6 @@ public class OAuthProviderService {
 
     private record IssuedRefreshToken(String rawToken, UUID familyId) {
     }
+
+    private record IssuedAccessToken(String value, String jti, Instant expiresAt) {}
 }

@@ -24,6 +24,10 @@ Every JWT must carry exactly one explicit `token_use`; missing or legacy values 
 
 Consumers validate the configured algorithm, exact `iss`, expected `aud`, signature, expiry/not-before, `kid`, and exact token class before claims. `tenant_id` correlates one person's partition and is never organization authority. Host-product roles, organizations, subscriptions, and resource permissions belong to the integrator.
 
+## Authorization interaction
+
+The operator authorization UI receives an opaque `transaction` and any `prompt` or `max_age` interaction requirements. Resolve the transaction with the first-party access token. For `prompt=none`, attempt existing same-site authentication silently and render no login or consent screen. If no authenticated session can be established, POST to `/api/v1/oauth2/authorize/transactions/{transaction}/interaction-required` and follow the returned exact registered redirect. If the session exists, resume the transaction; AuthKit returns `consent_required` or `login_required` when silent completion is impossible. For interactive requests, honor `reauthenticationRequired` and `consentRequired` before resuming. A fresh login in the same recorded second as a forced reauthentication request may require a further login because session creation has second-level precision. Refresh rotation preserves the original authentication time. The ID token carries `auth_time` when that provenance is available, and `max_age` always requires it. Request Objects and `request_uri` are rejected explicitly after validating the redirect.
+
 ## JWKS and revocation
 
 Cache `/.well-known/jwks.json` for a short bounded period. On unknown `kid`, refresh once and reject if still absent. Pin allowed algorithms independently of the token header. During planned rotation, keep retiring public keys until every issued token expires; exercise emergency removal separately.

@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -16,6 +17,10 @@ import io.github.brenomega.authkit.domain.oauth.entity.OAuthAuthorizationCode;
 public interface OAuthAuthorizationCodeRepository extends JpaRepository<OAuthAuthorizationCode, UUID> {
 
     Optional<OAuthAuthorizationCode> findByCodeHash(String codeHash);
+
+    @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from OAuthAuthorizationCode c where c.codeHash = :codeHash")
+    Optional<OAuthAuthorizationCode> findByCodeHashForUpdate(@Param("codeHash") String codeHash);
 
     /**
      * Consumes a matching unexpired code exactly once.
@@ -31,6 +36,13 @@ public interface OAuthAuthorizationCodeRepository extends JpaRepository<OAuthAut
                and code.expiresAt > :consumedAt
             """)
     int consume(@Param("codeHash") String codeHash, @Param("consumedAt") Instant consumedAt);
+
+    @Modifying
+    @Query("update OAuthAuthorizationCode c set c.issuedAccessJti = :jti, " +
+            "c.issuedAccessExpiresAt = :expiresAt, c.issuedRefreshFamilyId = :familyId " +
+            "where c.codeHash = :codeHash and c.consumedAt is not null")
+    int bindIssuedTokens(@Param("codeHash") String codeHash, @Param("jti") String jti,
+                         @Param("expiresAt") Instant expiresAt, @Param("familyId") UUID familyId);
 
     @Modifying
     @Query("delete from OAuthAuthorizationCode code where code.expiresAt <= :now")

@@ -2,6 +2,12 @@
 
 All notable changes are documented here. AuthKit uses Semantic Versioning; compatibility is maintained within `0.1.x`, and a future `0.2.0` may include documented breaking changes.
 
+## [0.1.0-rc.6] - Release candidate
+
+- Enforce OIDC silent interaction and reauthentication requirements, bind ID-token hints, and preserve original authentication time.
+- Reject unsupported Request Objects and Request URIs with the OIDC protocol errors.
+- Revoke tokens issued from a consumed authorization code on a verified replay.
+
 ## [0.1.0-rc.5] - Release candidate
 
 - Decode social OIDC discovery with the configured JSON mapper.

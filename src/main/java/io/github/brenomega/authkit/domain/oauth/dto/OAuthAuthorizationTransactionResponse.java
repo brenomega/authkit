@@ -7,4 +7,7 @@ public record OAuthAuthorizationTransactionResponse(
         String clientDisplayName,
         Set<String> scopes,
         boolean consentRequired,
-        long expiresIn) {}
+        long expiresIn,
+        String prompt,
+        Long maxAge,
+        boolean reauthenticationRequired) {}

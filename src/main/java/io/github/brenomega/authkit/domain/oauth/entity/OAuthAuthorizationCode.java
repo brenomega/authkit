@@ -69,6 +69,16 @@ public class OAuthAuthorizationCode {
     @Column(name = "consumed_at")
     private Instant consumedAt;
 
+    @Column(name = "authentication_time", updatable = false)
+    private Instant authenticationTime;
+
+    @Column(name = "issued_access_jti", length = 36)
+    private String issuedAccessJti;
+    @Column(name = "issued_access_expires_at")
+    private Instant issuedAccessExpiresAt;
+    @Column(name = "issued_refresh_family_id")
+    private UUID issuedRefreshFamilyId;
+
     protected OAuthAuthorizationCode() {
     }
 
@@ -84,6 +94,14 @@ public class OAuthAuthorizationCode {
                                   String nonce,
                                   Instant createdAt,
                                   Instant expiresAt) {
+        this(codeHash, clientId, userId, tenantId, redirectUri, scopes, amr, codeChallenge,
+                codeChallengeMethod, nonce, createdAt, expiresAt, null);
+    }
+
+    public OAuthAuthorizationCode(String codeHash, String clientId, UUID userId, UUID tenantId,
+                                  String redirectUri, Set<String> scopes, Set<String> amr,
+                                  String codeChallenge, String codeChallengeMethod, String nonce,
+                                  Instant createdAt, Instant expiresAt, Instant authenticationTime) {
         this.codeHash = codeHash;
         this.clientId = clientId;
         this.userId = userId;
@@ -96,6 +114,7 @@ public class OAuthAuthorizationCode {
         this.nonce = nonce;
         this.createdAt = createdAt;
         this.expiresAt = expiresAt;
+        this.authenticationTime = authenticationTime;
     }
 
     public UUID getId() {
@@ -141,6 +160,16 @@ public class OAuthAuthorizationCode {
     public String getNonce() {
         return nonce;
     }
+
+    public Instant getAuthenticationTime() {
+        return authenticationTime;
+    }
+
+    public String getIssuedAccessJti() { return issuedAccessJti; }
+
+    public Instant getIssuedAccessExpiresAt() { return issuedAccessExpiresAt; }
+
+    public UUID getIssuedRefreshFamilyId() { return issuedRefreshFamilyId; }
 
     public Instant getExpiresAt() {
         return expiresAt;

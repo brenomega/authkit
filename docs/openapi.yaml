@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: AuthKit API
-  version: 0.1.0-rc.5
+  version: 0.1.0-rc.6
   description: Static integration contract. Runtime documentation endpoints are intentionally disabled.
 servers:
   - url: https://auth.example.com
@@ -217,6 +217,11 @@ paths:
         - {name: code_challenge, in: query, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{43,128}$'}}
         - {name: code_challenge_method, in: query, required: true, schema: {type: string, enum: [S256]}}
         - {name: nonce, in: query, required: false, schema: {type: string, minLength: 1, maxLength: 255}, description: Optional for Authorization Code. When supplied the ID token carries the exact value.}
+        - {name: prompt, in: query, required: false, schema: {type: string, maxLength: 64}, description: OIDC interaction requirements.}
+        - {name: max_age, in: query, required: false, schema: {type: integer, format: int64, minimum: 0}}
+        - {name: id_token_hint, in: query, required: false, schema: {type: string}, description: Signed ID token for this client identifying the resource owner.}
+        - {name: request, in: query, required: false, schema: {type: string}, description: Request Objects are rejected with request_not_supported.}
+        - {name: request_uri, in: query, required: false, schema: {type: string}, description: Request URIs are rejected with request_uri_not_supported.}
       responses:
         '302': {description: 'Redirect to the operator UI, or a validated client redirect carrying a standard OAuth error', headers: {Location: {schema: {type: string, format: uri}}}}
         '400': {$ref: '#/components/responses/OAuthError'}
@@ -240,6 +245,11 @@ paths:
                 code_challenge: {type: string, pattern: '^[A-Za-z0-9_-]{43,128}$'}
                 code_challenge_method: {type: string, enum: [S256]}
                 nonce: {type: string, minLength: 1, maxLength: 255}
+                prompt: {type: string, maxLength: 64}
+                max_age: {type: integer, format: int64, minimum: 0}
+                id_token_hint: {type: string}
+                request: {type: string}
+                request_uri: {type: string}
       responses:
         '302': {description: 'Redirect to the operator UI, or a validated client redirect carrying a standard OAuth error', headers: {Location: {schema: {type: string, format: uri}}}}
         '400': {$ref: '#/components/responses/OAuthError'}
@@ -260,6 +270,15 @@ paths:
         '302': {description: Exact registered client redirect with code/state or access_denied/state, headers: {Location: {schema: {type: string, format: uri}}}}
         '400': {$ref: '#/components/responses/OAuthError'}
         '401': {$ref: '#/components/responses/Error'}
+  /api/v1/oauth2/authorize/transactions/{transaction}/interaction-required:
+    parameters:
+      - {name: transaction, in: path, required: true, schema: {type: string, minLength: 32, maxLength: 512}}
+    post:
+      security: []
+      description: Consumes a prompt=none transaction when the operator UI cannot silently authenticate the resource owner.
+      responses:
+        '302': {description: Exact registered redirect carrying login_required and state, headers: {Location: {schema: {type: string, format: uri}}}}
+        '400': {$ref: '#/components/responses/OAuthError'}
   /oauth2/token:
     post:
       description: Public clients authenticate with client_id and PKCE; confidential clients use HTTP Basic or client_secret_post.
@@ -743,13 +762,16 @@ components:
       properties:
         data:
           type: object
-          required: [clientId, clientDisplayName, scopes, consentRequired, expiresInSeconds]
+          required: [clientId, clientDisplayName, scopes, consentRequired, expiresIn, reauthenticationRequired]
           properties:
             clientId: {type: string}
             clientDisplayName: {type: string}
             scopes: {type: array, items: {type: string}}
             consentRequired: {type: boolean}
-            expiresInSeconds: {type: integer, format: int64, minimum: 0}
+            expiresIn: {type: integer, format: int64, minimum: 0}
+            prompt: {type: string, nullable: true}
+            maxAge: {type: integer, format: int64, minimum: 0, nullable: true}
+            reauthenticationRequired: {type: boolean}
         errors: {type: array, items: {type: string}, nullable: true}
         timestamp: {type: string, format: date-time}
         requestId: {type: string}

@@ -24,6 +24,10 @@ Todo JWT precisa ter exatamente um `token_use` explícito; valores ausentes ou l
 
 Consumers validam algoritmo configurado, `iss` exato, `aud` esperado, assinatura, expiração/not-before, `kid` e classe exata antes dos claims. `tenant_id` correlaciona a partição de uma pessoa e nunca é autoridade de organização. Papéis, organizações, assinaturas e permissões do produto pertencem ao integrador.
 
+## Interação de autorização
+
+A UI de autorização do operador recebe um `transaction` opaco e os requisitos de interação `prompt` ou `max_age`. Consulte a transação com o access token first-party. Para `prompt=none`, tente aproveitar silenciosamente a sessão same-site existente, sem exibir telas de login ou consentimento. Se a sessão autenticada estiver indisponível, faça POST em `/api/v1/oauth2/authorize/transactions/{transaction}/interaction-required` e siga o redirect cadastrado devolvido. Com sessão existente, retome a transação. O AuthKit retorna `consent_required` ou `login_required` quando a conclusão silenciosa for impossível. Nos pedidos interativos, respeite `reauthenticationRequired` e `consentRequired` antes de retomar. Um login no mesmo segundo registrado do pedido de reautenticação forçada pode exigir outro login, pois a sessão registra a criação com precisão de segundos. A rotação de refresh preserva o instante original de autenticação. O ID token contém `auth_time` quando essa procedência está disponível, e `max_age` sempre o exige. Request Objects e `request_uri` recebem rejeição explícita após validação do redirect.
+
 ## JWKS e revogação
 
 Cacheie `/.well-known/jwks.json` por período curto e limitado. Com `kid` desconhecido, atualize uma vez e rejeite se continuar ausente. Fixe algoritmos permitidos independentemente do header do token. Em rotação planejada, mantenha chaves públicas retiring até todos os tokens expirarem; exercite remoção emergencial separadamente.

@@ -73,12 +73,16 @@ public class OAuthController {
                 Map.entry("code_challenge_methods_supported", List.of("S256")),
                 Map.entry("scopes_supported", List.of("openid", "profile", "email", "offline_access")),
                 Map.entry("response_modes_supported", List.of("query")),
+                Map.entry("request_parameter_supported", false),
+                Map.entry("request_uri_parameter_supported", false),
+                Map.entry("claims_parameter_supported", false),
                 Map.entry("claims_supported", List.of(
                     "sub",
                     "iss",
                     "aud",
                     "exp",
                     "iat",
+                    "auth_time",
                     "nonce",
                     "name",
                     "email",
@@ -98,9 +102,14 @@ public class OAuthController {
             @RequestParam(value = "state", required = false) String state,
             @RequestParam(value = "code_challenge", required = false) String codeChallenge,
             @RequestParam(value = "code_challenge_method", required = false) String codeChallengeMethod,
-            @RequestParam(value = "nonce", required = false) String nonce) {
+            @RequestParam(value = "nonce", required = false) String nonce,
+            @RequestParam(value = "prompt", required = false) String prompt,
+            @RequestParam(value = "max_age", required = false) String maxAge,
+            @RequestParam(value = "id_token_hint", required = false) String idTokenHint,
+            @RequestParam(value = "request", required = false) String requestObject,
+            @RequestParam(value = "request_uri", required = false) String requestUri) {
         String location = oauthProviderService.beginAuthorization(responseType, clientId, redirectUri, scope,
-                state, codeChallenge, codeChallengeMethod, nonce);
+                state, codeChallenge, codeChallengeMethod, nonce, prompt, maxAge, idTokenHint, requestObject, requestUri);
         return ResponseEntity.status(302).header(HttpHeaders.LOCATION, location).build();
     }
 
@@ -114,9 +123,14 @@ public class OAuthController {
             @RequestParam(value = "state", required = false) String state,
             @RequestParam(value = "code_challenge", required = false) String codeChallenge,
             @RequestParam(value = "code_challenge_method", required = false) String codeChallengeMethod,
-            @RequestParam(value = "nonce", required = false) String nonce) {
+            @RequestParam(value = "nonce", required = false) String nonce,
+            @RequestParam(value = "prompt", required = false) String prompt,
+            @RequestParam(value = "max_age", required = false) String maxAge,
+            @RequestParam(value = "id_token_hint", required = false) String idTokenHint,
+            @RequestParam(value = "request", required = false) String requestObject,
+            @RequestParam(value = "request_uri", required = false) String requestUri) {
         return beginAuthorization(responseType, clientId, redirectUri, scope, state, codeChallenge,
-                codeChallengeMethod, nonce);
+                codeChallengeMethod, nonce, prompt, maxAge, idTokenHint, requestObject, requestUri);
     }
 
     @GetMapping("/api/v1/oauth2/authorize/transactions/{transaction}")
@@ -132,6 +146,14 @@ public class OAuthController {
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody OAuthAuthorizationDecisionRequest request) {
         String location = oauthProviderService.resumeAuthorization(transaction, jwt, request.approved());
+        return ResponseEntity.status(302).header(HttpHeaders.LOCATION, location).build();
+    }
+
+    /** Ends a prompt=none transaction when silent authentication is unavailable. */
+    @PostMapping("/api/v1/oauth2/authorize/transactions/{transaction}/interaction-required")
+    public ResponseEntity<Void> silentLoginUnavailable(
+            @org.springframework.web.bind.annotation.PathVariable String transaction) {
+        String location = oauthProviderService.silentLoginUnavailable(transaction);
         return ResponseEntity.status(302).header(HttpHeaders.LOCATION, location).build();
     }
 

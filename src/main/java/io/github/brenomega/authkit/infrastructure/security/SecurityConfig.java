@@ -132,6 +132,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/password-recovery/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/oauth2/token", "/oauth2/authorize").permitAll()
                 .requestMatchers(HttpMethod.GET, "/oauth2/authorize").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/oauth2/authorize/transactions/*/interaction-required").permitAll()
                 .requestMatchers(HttpMethod.POST, "/oauth2/revoke", "/oauth2/introspect").permitAll()
                 .requestMatchers(HttpMethod.GET, "/oauth2/userinfo").permitAll()
                 .requestMatchers(HttpMethod.POST, "/oauth2/userinfo").permitAll()

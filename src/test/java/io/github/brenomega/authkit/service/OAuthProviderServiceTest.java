@@ -178,6 +178,110 @@ class OAuthProviderServiceTest extends PostgresIntegrationTestSupport {
                 client.getClientId(),
                 null,
                 verifier));
+        assertThrows(InvalidOAuthRequestException.class, () -> oauthProviderService.userInfo(tokens.accessToken()));
+    }
+
+    @Test
+    void silentAuthorizationRejectsMissingSessionAndMissingConsentWithExactRedirect() throws Exception {
+        User user = confirmedUser("oidc-silent@example.com");
+        String redirect = "https://client.example/callback";
+        OAuthClient client = oauthClientRepository.save(new OAuthClient("client-silent", null, true,
+                "Silent Client", Set.of(redirect), Set.of("openid"), true, Instant.now()));
+        String verifier = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~";
+        String challenge = pkceChallenge(verifier);
+        String transaction = queryParameter(oauthProviderService.beginAuthorization("code", client.getClientId(),
+                redirect, "openid", "silent-state", challenge, "S256", "nonce", "none", null, null, null, null),
+                "transaction");
+        String errorLocation = mockMvc.perform(post("/api/v1/oauth2/authorize/transactions/{transaction}/interaction-required", transaction))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getHeader("Location");
+        assertEquals("login_required", queryParameter(errorLocation, "error"));
+        assertEquals("silent-state", queryParameter(errorLocation, "state"));
+        assertThrows(OAuthProtocolException.class, () -> oauthProviderService.silentLoginUnavailable(transaction));
+
+        String withSession = queryParameter(oauthProviderService.beginAuthorization("code", client.getClientId(),
+                redirect, "openid", "silent-consent", challenge, "S256", null, "none", null, null, null, null),
+                "transaction");
+        String denied = oauthProviderService.resumeAuthorization(withSession, jwt(user), true);
+        assertEquals("consent_required", queryParameter(denied, "error"));
+        assertTrue(oauthConsentRepository.findByUserIdAndClientIdAndRevokedAtIsNull(user.getId(), client.getClientId()).isEmpty());
+
+        String regular = queryParameter(oauthProviderService.beginAuthorization("code", client.getClientId(),
+                redirect, "openid", "normal", challenge, "S256", null), "transaction");
+        assertThrows(OAuthProtocolException.class, () -> oauthProviderService.silentLoginUnavailable(regular));
+        assertNotNull(queryParameter(oauthProviderService.resumeAuthorization(regular, jwt(user), true), "code"));
+
+        assertEquals("request_not_supported", queryParameter(oauthProviderService.beginAuthorization("code",
+                client.getClientId(), redirect, "openid", "jar", null, null, null, null, null, null,
+                "unsupported-object", null), "error"));
+        assertEquals("invalid_request", queryParameter(oauthProviderService.beginAuthorization("code",
+                client.getClientId(), redirect, "openid", "bad-pkce", null, null, null, "none", null, null, null, null), "error"));
+    }
+
+    @Test
+    void authenticationAgeUsesOriginalSessionAndRequiresFreshLogin() throws Exception {
+        User user = confirmedUser("oidc-auth-time@example.com");
+        String redirect = "https://client.example/callback";
+        OAuthClient client = oauthClientRepository.save(new OAuthClient("client-auth-time", null, true,
+                "Age Client", Set.of(redirect), Set.of("openid"), true, Instant.now()));
+        String verifier = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~";
+        String challenge = pkceChallenge(verifier);
+        var login = authService.issueLoginForVerifiedUser(user, List.of("pwd"), "oidc_auth_time_test");
+        Jwt principal = jwtDecoder.decode(login.response().accessToken());
+        long originalTime = tokenStorage.findSessionMetadata(principal.getSubject(), principal.getId())
+                .orElseThrow().createdAt().getEpochSecond();
+        Jwt refreshed = jwtDecoder.decode(authService.refresh(login.refreshToken()).response().accessToken());
+        String transaction = queryParameter(oauthProviderService.beginAuthorization("code", client.getClientId(),
+                redirect, "openid", "age", challenge, "S256", "nonce", null, "10000", null, null, null), "transaction");
+        assertFalse(oauthProviderService.authorizationTransaction(transaction, refreshed).reauthenticationRequired());
+        var tokens = oauthProviderService.token("authorization_code",
+                codeFrom(oauthProviderService.resumeAuthorization(transaction, refreshed, true)), redirect,
+                client.getClientId(), null, verifier);
+        assertEquals(originalTime, Long.parseLong(tokenClaim(tokens.idToken(), "auth_time")));
+
+        String forced = queryParameter(oauthProviderService.beginAuthorization("code", client.getClientId(),
+                redirect, "openid", "force", challenge, "S256", null, "login", null, null, null, null), "transaction");
+        assertTrue(oauthProviderService.authorizationTransaction(forced, refreshed).reauthenticationRequired());
+        assertEquals("login_required", queryParameter(oauthProviderService.resumeAuthorization(forced, refreshed, true), "error"));
+
+        String freshTransaction = queryParameter(oauthProviderService.beginAuthorization("code", client.getClientId(),
+                redirect, "openid", "fresh", challenge, "S256", null, "login", null, null, null, null), "transaction");
+        Thread.sleep(1100); // Session metadata uses whole seconds in the Redis backend.
+        Jwt fresh = jwtDecoder.decode(authService.issueLoginForVerifiedUser(user, List.of("pwd"), "oidc_fresh_login").response().accessToken());
+        assertFalse(oauthProviderService.authorizationTransaction(freshTransaction, fresh).reauthenticationRequired());
+        var freshTokens = oauthProviderService.token("authorization_code",
+                codeFrom(oauthProviderService.resumeAuthorization(freshTransaction, fresh, true)), redirect,
+                client.getClientId(), null, verifier);
+        assertTrue(Long.parseLong(tokenClaim(freshTokens.idToken(), "auth_time")) > originalTime);
+
+        String hinted = queryParameter(oauthProviderService.beginAuthorization("code", client.getClientId(),
+                redirect, "openid", "hinted", challenge, "S256", null, "none", null, freshTokens.idToken(), null, null), "transaction");
+        assertNotNull(queryParameter(oauthProviderService.resumeAuthorization(hinted, fresh, true), "code"));
+        String mismatched = queryParameter(oauthProviderService.beginAuthorization("code", client.getClientId(),
+                redirect, "openid", "mismatch", challenge, "S256", null, "none", null, freshTokens.idToken(), null, null), "transaction");
+        User other = confirmedUser("oidc-other-hint@example.com");
+        assertEquals("login_required", queryParameter(oauthProviderService.resumeAuthorization(mismatched, jwt(other), true), "error"));
+    }
+
+    @Test
+    void replayRevokesOnlyTokensIssuedForTheConsumedBoundCode() throws Exception {
+        User user = confirmedUser("oidc-code-replay@example.com");
+        String redirect = "https://client.example/callback";
+        OAuthClient client = oauthClientRepository.save(new OAuthClient("client-code-replay",
+                passwordEncoder.encode("replay-secret"), false, "Replay Client", Set.of(redirect),
+                Set.of("openid", "offline_access"), true, Instant.now()));
+        String verifier = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~";
+        var authorization = oauthProviderService.authorize(jwt(user), new OAuthAuthorizeRequest("code", client.getClientId(),
+                redirect, "openid offline_access", "replay", pkceChallenge(verifier), "S256", null, true));
+        String code = codeFrom(authorization.redirectUri());
+        var tokens = oauthProviderService.token("authorization_code", code, redirect, client.getClientId(), "replay-secret", verifier);
+        var unrelated = issueOfflineTokens(user, client, "replay-secret", "another-state");
+        assertThrows(OAuthProtocolException.class, () -> oauthProviderService.token("authorization_code", code,
+                redirect, client.getClientId(), "replay-secret", "x".repeat(43)));
+        assertEquals(true, oauthProviderService.introspect(tokens.accessToken(), "access_token", client.getClientId(), "replay-secret").get("active"));
+        assertThrows(OAuthProtocolException.class, () -> oauthProviderService.token("authorization_code", code,
+                redirect, client.getClientId(), "replay-secret", verifier));
+        assertInactive(tokens, client, "replay-secret");
+        assertEquals(true, oauthProviderService.introspect(unrelated.accessToken(), "access_token", client.getClientId(), "replay-secret").get("active"));
     }
 
     @Test
