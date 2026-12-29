@@ -127,6 +127,6 @@ jobs:
           cache-dependency-path: portal/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=high
-      - run: npm run build
       - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run build
       - run: npm test
