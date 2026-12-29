@@ -12,6 +12,8 @@ Uma aplicação cross-site é cliente OAuth/OIDC. Use Authorization Code, state,
 
 Nunca armazene credenciais access, refresh, MFA, authorization-code, confirmação, recovery ou mudança de e-mail em `localStorage`. URLs de ação do operador carregam credenciais one-time no fragmento; remova-o com `history.replaceState` antes de submeter a credencial em JSON. Fragmentos não podem chegar a analytics ou logs.
 
+Para listar as sessões da conta, faça `GET /api/v1/users/me/sessions` com um bearer first-party válido. A resposta contém identificadores públicos de sessão. Use uma segunda sessão válida da mesma conta para conferir a remoção da sessão encerrada.
+
 ## Classes de token
 
 Todo JWT precisa ter exatamente um `token_use` explícito; valores ausentes ou legados são rejeitados.

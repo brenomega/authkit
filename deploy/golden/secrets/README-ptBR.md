@@ -18,3 +18,5 @@ Crie os arquivos abaixo.
 Gere valores aleatórios e independentes para cada senha e token. O par JWT deve ser RSA com pelo menos 2048 bits. O certificado TLS deve cobrir `AUTHKIT_PUBLIC_HOST`. O Flyway usa a credencial de owner. As consultas da aplicação usam `authkit_app`, e a retenção usa `authkit_retention_worker` e suas funções restritas.
 
 Use a senha SMTP em `email_provider_credential` quando `AUTHKIT_EMAIL_PROVIDER_TYPE=smtp`, ou a chave da API Resend quando o tipo for `resend`. Crie um arquivo novo com a credencial do provedor selecionado ao trocar de provedor.
+
+Gere `mfa_encryption_key` com 32 bytes aleatórios codificados em Base64. Para as senhas dos bancos, o pepper e o token do worker, gere valores hexadecimais independentes de 32 bytes. Por exemplo, use `openssl rand -base64 32` para a chave e `openssl rand -hex 32` para cada valor hexadecimal. Grave cada saída diretamente no arquivo privado correspondente antes de ajustar as permissões.

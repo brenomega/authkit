@@ -55,6 +55,49 @@ cd "authkit-${version}"
 
 Execute a sequência em Bash e interrompa se uma verificação falhar. As atestações verificam a assinatura e a proveniência da origem esperada. Confirme que o índice OCI inclui a plataforma do seu host e use a referência completa em `AUTHKIT_IMAGE` no próximo passo.
 
+### Aquisição sem conta GitHub
+
+Para aquisição anônima, instale o GitHub CLI pela [distribuição oficial](https://github.com/cli/cli/releases) e confira o checksum da ferramenta. Use a alternativa abaixo antes de extrair o pacote. O verificador consulta as atestações públicas por digest e exige o mesmo repositório, referência e commit.
+
+```sh
+set -euo pipefail
+repo=brenomega/authkit
+read -r -p 'Tag: ' tag
+case "$tag" in
+  v0.1.0|v0.1.0-audit.1) ;;
+  *) exit 1 ;;
+esac
+ref=refs/heads/release/authkit-v0.1.0-final
+commit=$(curl -fsSL "https://api.github.com/repos/$repo/git/ref/tags/$tag" | jq -er 'select(.object.type=="commit") | .object.sha')
+[[ $commit =~ ^[a-f0-9]{40}$ ]]
+mkdir authkit-download-0.1.0
+cd authkit-download-0.1.0
+for asset in release.json checksums.sha256 authkit-0.1.0-source.tar.gz authkit-0.1.0.jar bom.json bom.xml; do
+  curl -fsSL --retry 3 "https://github.com/$repo/releases/download/$tag/$asset" -o "$asset"
+done
+gh attestation trusted-root > trusted-root.jsonl
+verify() {
+  local digest=$1 subject=$2
+  curl -fsSL --retry 3 "https://api.github.com/repos/$repo/attestations/$digest" |
+    jq -c '.attestations[].bundle' > bundle.jsonl
+  gh attestation verify "$subject" --repo "$repo" --source-ref "$ref" --source-digest "$commit" \
+    --bundle bundle.jsonl --custom-trusted-root trusted-root.jsonl
+}
+digest() { printf 'sha256:%s' "$(sha256sum "$1" | cut -d' ' -f1)"; }
+verify "$(digest checksums.sha256)" checksums.sha256
+sha256sum --strict --check checksums.sha256
+image=$(jq -er --arg commit "$commit" 'select(.version=="0.1.0" and .commit==$commit) | .image | select(test("^ghcr[.]io/brenomega/authkit@sha256:[a-f0-9]{64}$"))' release.json)
+for asset in authkit-0.1.0-source.tar.gz authkit-0.1.0.jar; do
+  verify "$(digest "$asset")" "$asset"
+done
+verify "${image##*@}" "oci://$image"
+docker buildx imagetools inspect --raw "$image" > index.json
+test "$(digest index.json)" = "${image##*@}"
+jq -e '[.manifests[].platform | select(.os=="linux") | .architecture] | sort==["amd64","arm64"]' index.json
+tar -xzf authkit-0.1.0-source.tar.gz
+cd authkit-0.1.0
+```
+
 ## 1. Preparar a configuração
 
 Copie `deploy/golden/.env.example` para `deploy/golden/.env` e substitua todos os exemplos. Origins são origins HTTPS exatas, sem wildcards. O issuer deriva de `AUTHKIT_PUBLIC_HOST` e deve permanecer estável. Mantenha o registro como `restricted` até que signup público seja uma decisão intencional do operador.

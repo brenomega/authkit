@@ -26,3 +26,5 @@ queries run as `authkit_app`, while audit retention runs as
 `AUTHKIT_EMAIL_PROVIDER_TYPE=smtp`, or the Resend API key when it is `resend`.
 Only the selected provider consumes it. Never place both credentials in one
 file; use a fresh secret when switching providers.
+
+Generate `mfa_encryption_key` from 32 random bytes encoded in Base64. Use independent 32-byte hexadecimal values for database passwords, the pepper and the worker token. For example, use `openssl rand -base64 32` for the key and `openssl rand -hex 32` for each hexadecimal value. Write each result directly to the corresponding private file before adjusting permissions.

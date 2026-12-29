@@ -12,6 +12,8 @@ A cross-site application is an OAuth/OIDC client. Use Authorization Code with st
 
 Never store access, refresh, MFA, authorization-code, confirmation, recovery, or email-change credentials in `localStorage`. Operator action URLs carry one-time credentials in the URL fragment; remove the fragment with `history.replaceState` before submitting the credential in a JSON body. Fragments must not reach analytics or logs.
 
+List active sessions with `GET /api/v1/users/me/sessions` using a valid first-party bearer. The response contains public session identifiers. Use another valid session on the same account to verify that the logged-out session disappeared.
+
 ## Token classes
 
 Every JWT must carry exactly one explicit `token_use`; missing or legacy values are rejected.
