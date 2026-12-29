@@ -2,6 +2,8 @@ name: Stage release candidate
 
 on:
   push:
+    branches:
+      - release/authkit-v0.1.0-final
     tags:
       - 'v0.1.0-rc.*'
 
@@ -18,7 +20,7 @@ jobs:
       attestations: write
       id-token: write
     steps:
-      - name: Check out candidate tag
+      - name: Check out approved source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
@@ -42,9 +44,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF_NAME" =~ ^v0\.1\.0-rc\.[0-9]+$ ]]
+          if [[ "$GITHUB_REF" == refs/heads/release/authkit-v0.1.0-final ]]; then
+            version=0.1.0
+            registry_tag=0.1.0-audit.1
+          else
+            [[ "$GITHUB_REF_NAME" =~ ^v0\.1\.0-rc\.[0-9]+$ ]]
+            version=${GITHUB_REF_NAME#v}
+            registry_tag=$version
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "REGISTRY_TAG=$registry_tag" >> "$GITHUB_ENV"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "v$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)" = "$GITHUB_REF_NAME"
+          test "$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)" = "$version"
           testing/release/build-candidate-evidence.sh --multiarch --require-scans
           test "$(jq -er .commit target/release-evidence/operator-assets/release.json)" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD^{tree})" = "$(jq -er .tree target/release-evidence/operator-assets/release.json)"
@@ -58,7 +69,7 @@ jobs:
           set -euo pipefail
           image=ghcr.io/brenomega/authkit
           release=target/release-evidence/operator-assets/release.json
-          archive="target/release-evidence/authkit-${GITHUB_REF_NAME#v}.oci.tar"
+          archive="target/release-evidence/authkit-${VERSION}.oci.tar"
           digest=$(jq -er --arg image "$image" '.image | select(startswith($image + "@sha256:")) | split("@")[1]' "$release")
           sudo apt-get update -q
           sudo apt-get install -qy skopeo
@@ -66,8 +77,14 @@ jobs:
           DOCKER_CONFIG=$(mktemp -d)
           trap 'rm -rf "$DOCKER_CONFIG"' EXIT
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if [[ "$REGISTRY_TAG" == 0.1.0-audit.1 ]]; then
+            if skopeo inspect --authfile "$DOCKER_CONFIG/config.json" --raw "docker://$image:$REGISTRY_TAG" >/dev/null 2>&1; then
+              echo 'Evaluation tag already exists. Preserve its digest.'
+              exit 1
+            fi
+          fi
           skopeo copy --authfile "$DOCKER_CONFIG/config.json" --all --preserve-digests \
-            "oci-archive:$archive" "docker://$image:${GITHUB_REF_NAME#v}"
+            "oci-archive:$archive" "docker://$image:$REGISTRY_TAG"
           skopeo inspect --authfile "$DOCKER_CONFIG/config.json" --raw "docker://$image@$digest" > "$RUNNER_TEMP/authkit-index.json"
           test "sha256:$(sha256sum "$RUNNER_TEMP/authkit-index.json" | cut -d' ' -f1)" = "$digest"
           jq -e '[.manifests[].platform | select(.os == "linux") | .architecture] | sort == ["amd64", "arm64"]' \
@@ -88,7 +105,29 @@ jobs:
           subject-name: ghcr.io/brenomega/authkit
           subject-digest: ${{ steps.registry.outputs.digest }}
 
+      - name: Retain signed staging assets for maintainer review
+        if: github.ref == 'refs/heads/release/authkit-v0.1.0-final'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: authkit-staging-${{ github.sha }}
+          path: target/release-evidence/operator-assets/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Retain scanner results for independent review
+        if: github.ref == 'refs/heads/release/authkit-v0.1.0-final'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: authkit-scans-${{ github.sha }}
+          path: |
+            target/release-evidence/scans/**/*.json
+            target/release-evidence/scans/scanner-versions.txt
+            target/release-evidence/multiarch-metadata.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Stage the signed downloads as a draft prerelease
+        if: github.ref_type == 'tag'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

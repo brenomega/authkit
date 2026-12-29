@@ -1,10 +1,10 @@
-# Candidate proof harnesses
+# Candidate proof scripts
 
 [English](README.md) | [Português (Brasil)](README-ptBR.md)
 
 English is authoritative when translations differ.
 
-The proof harnesses exercise the v0.1 golden path but never self-approve a release. Bind each report to HEAD, the tracked patch checksum, untracked-file manifest, candidate version, and immutable OCI digest. Do not record raw passwords, tokens, reset/action URLs, provider secrets, private keys, or full environment files.
+The proof scripts exercise the v0.1 golden path but never self-approve a release. Bind each report to HEAD, the tracked patch checksum, untracked-file manifest, candidate version, and immutable OCI digest. Do not record raw passwords, tokens, reset/action URLs, provider secrets, private keys, or full environment files.
 
 Use `testing/release/build-candidate-evidence.sh` for the clean build, sample, artifact inspection, local image, SBOM/checksums and scanner inventory. Use `testing/proof/run-proof.sh` for functional smoke/negative/chaos orchestration and `testing/proof/run-reference-load.sh` for the mandatory four-hour reference-host run. The golden production proof uses only `docs/INSTALL.md`, not the development Compose files.
 

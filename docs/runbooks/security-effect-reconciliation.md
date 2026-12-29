@@ -1,5 +1,9 @@
 # Security-effect reconciliation
 
+[English](security-effect-reconciliation.md) | [Português (Brasil)](security-effect-reconciliation-ptBR.md)
+
+English is authoritative when translations differ.
+
 Alert: `AuthKitSecurityEffectReconciliationPending`.
 
 This alert means a PostgreSQL-committed security boundary is already enforcing a newer `security_version`, but its physical Redis cleanup has not completed within five minutes. Stale credentials remain denied by PostgreSQL-backed live-state validation; do not bypass that validation or edit security versions.

@@ -49,6 +49,8 @@ English is authoritative when translations differ. Every case uses the normative
 - Actors/trigger: authenticated user reads consent after operator raises a version.
 - Preconditions: valid live first-party session.
 - Flow/properties: compare both exact versions server-side; allow consent read while the account is limited; never infer currency from booleans alone.
+- Failure flows: unavailable policy state fails closed.
+- Postconditions: the response identifies the required versions without changing consent.
 - Components/endpoints/state/tests: `AccountLifecycleService`, `UserAuthoritiesFilter`; `GET /api/v1/users/me/consent`; `users`, consent ledger; full-context consent proof.
 
 ## UC-029 — Enforce consent-limited credentials
@@ -57,6 +59,7 @@ English is authoritative when translations differ. Every case uses the normative
 - Actors/trigger: stale account calls a protected operation.
 - Flow/failures: permit only consent read/accept and logout; return stable `consent_required`; dependency loss fails unavailable; OAuth uses its protocol error surface.
 - Postconditions/security: no new renewable lineage or authorization code is issued before acceptance.
+- Preconditions: a live session has an outdated policy version.
 - Components/endpoints/state/tests: `UserAuthoritiesFilter`, `AuthService`, `OAuthProviderService`; protected APIs, refresh and authorize; HTTP/filter/service integration tests.
 
 ## UC-030 — Accept current consent
@@ -75,6 +78,7 @@ English is authoritative when translations differ. Every case uses the normative
 - Preconditions: allowlisted enabled provider, one-time state/nonce/verifier, verified issuer/signature/audience/email.
 - Main flow: existing link authenticates in all registration modes; a new subject creates User/consent/link only in public mode.
 - Failure flows: restricted new identity, email collision, state replay, provider error or consent persistence failure create no partial identity.
+- Postconditions: a successful login produces a first-party session bound to the verified identity.
 - Components/endpoints/state/tests: `SocialIdentityService`, `SocialOidcClient`; social start/callback; social provider/transaction/identity/User/consent tables; PostgreSQL social integration and external-provider proof.
 
 ## UC-109 — Preserve the last platform administrator
@@ -91,6 +95,8 @@ English is authoritative when translations differ. Every case uses the normative
 - Objective: require two independent factors: trusted internal network and rotatable worker token.
 - Actors/trigger: retention/introspection worker or Prometheus reaches an internal path.
 - Main/failure flow: public TLS proxy returns 404 regardless of token; direct internal request fails with network-only or token-only and passes with both; previous token usage is metered during bounded rotation.
+- Preconditions: worker origin and token are configured.
+- Postconditions: only the authenticated internal request obtains data.
 - Components/endpoints/state/tests: Caddy, `WorkerAuthFilter`; `/api/v1/internal/**`, `/actuator/prometheus`; proxy topology proof.
 
 ## UC-138 — Fail high-risk abuse controls closed
@@ -98,17 +104,21 @@ English is authoritative when translations differ. Every case uses the normative
 - Objective: prevent distributed-limit bypass when Redis is absent.
 - Actors/trigger: any high-risk policy is evaluated during startup/runtime Redis loss.
 - Main/failure flow: every `highRisk` enum member returns dependency-unavailable and increments policy-tagged fail-closed metrics; only explicitly non-high-risk operations may use local fallback.
+- Preconditions: a protected policy requires distributed coordination.
+- Postconditions: no protected operation proceeds without the required budget.
 - Components/endpoints/state/tests: `AbuseThrottleService`, `AbuseRateLimitPolicy`; authentication, recovery, OAuth, admin and lifecycle endpoints; exhaustive policy test and controlled Redis outage.
 
 ## Traceability matrix
 
+See [OpenAPI](openapi.yaml) for method and operation contracts. The metrics endpoint belongs to the operational plane.
+
 | Use case | Endpoint / contract | Service | Persistence | Security control | Proof |
 |---|---|---|---|---|---|
-| UC-003 | Register/confirmation OpenAPI operations | RegistrationService | users, consent_events, email_outbox | uniqueness, Argon2, hashed token, stealth | registration and confirmation concurrency |
-| UC-016 | email-change operations | EmailChangeService | users, OAuth refresh, outbox/audit | row lock, local step-up, post-commit revocation | email race + old-family rejection |
-| UC-019/020 | deletion/admin deletion | AccountLifecycleService/AdminService | users, social/OAuth/audit | aggregate+row locks, strict cutoff | PostgreSQL mixed race + boundary time |
-| UC-028/029/030 | consent GET/POST, refresh, authorize | AccountLifecycle/Auth/OAuth | users, consent/audit | exact versions, limited credential, critical audit | full-context, rollback, concurrent accept |
-| UC-067 | social start/callback | SocialIdentityService | social tables, users, consent | OIDC verification, immutable subject, registration policy | PostgreSQL + Google/generic external |
-| UC-109 | admin role/suspension, deletion | Admin/AccountLifecycle | users, security_events | global lock, step-up, second factor | PostgreSQL 17 six-pair barrier matrix |
-| UC-137 | internal/Prometheus | WorkerAuthFilter + Caddy | metrics/audit | independent network+token | public/internal topology matrix |
-| UC-138 | high-risk endpoints | AbuseThrottleService | Redis + metrics | fail closed | exhaustive enum + Redis stop/recovery |
+| UC-003 | POST /api/v1/auth/register · POST /api/v1/auth/email-confirmation/confirm | RegistrationService | users, consent_events, email_outbox | uniqueness, Argon2, hashed token, stealth | registration and confirmation concurrency |
+| UC-016 | POST /api/v1/users/me/email-change · POST /api/v1/auth/email-change/confirm | EmailChangeService | users, OAuth refresh, outbox/audit | row lock, local step-up, post-commit revocation | email race + old-family rejection |
+| UC-019/020 | DELETE /api/v1/users/me · DELETE /api/v1/admin/users/{userId}/deletion | AccountLifecycleService/AdminService | users, social/OAuth/audit | aggregate+row locks, strict cutoff | PostgreSQL mixed race + boundary time |
+| UC-028/029/030 | GET/POST /api/v1/users/me/consent · POST /api/v1/auth/refresh · GET /oauth2/authorize | AccountLifecycle/Auth/OAuth | users, consent/audit | exact versions, limited credential, critical audit | full-context, rollback, concurrent accept |
+| UC-067 | POST /api/v1/auth/social/{providerKey}/start · GET /api/v1/auth/social/{providerKey}/callback | SocialIdentityService | social tables, users, consent | OIDC verification, immutable subject, registration policy | PostgreSQL + Google/generic external |
+| UC-109 | PATCH /api/v1/admin/users/{userId}/role · POST /api/v1/admin/users/{userId}/suspension · DELETE /api/v1/users/me | Admin/AccountLifecycle | users, security_events | global lock, step-up, second factor | PostgreSQL 17 six-pair barrier matrix |
+| UC-137 | POST /api/v1/internal/tokens/introspect · GET /actuator/prometheus | WorkerAuthFilter + Caddy | metrics/audit | independent network+token | public/internal topology matrix |
+| UC-138 | POST /api/v1/auth/login · POST /oauth2/token | AbuseThrottleService | Redis + metrics | fail closed | exhaustive enum + Redis stop/recovery |

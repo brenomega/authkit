@@ -1,0 +1,14 @@
+{
+  "name": "authkit-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {"build": "node build.mjs", "test": "node test.mjs"},
+  "dependencies": {
+    "@fontsource-variable/geist": "6.0.1",
+    "@fontsource-variable/geist-mono": "6.0.1",
+    "@fontsource-variable/newsreader": "6.0.2",
+    "markdown-it": "15.2.2",
+    "mermaid": "13.0.0"
+  },
+  "devDependencies": {"axe-core": "4.14.1", "playwright": "1.61.1"}
+}

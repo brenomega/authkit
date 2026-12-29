@@ -4,13 +4,13 @@
 
 O inglês é autoritativo quando houver divergência de tradução.
 
-O operador é responsável por hardening do host, DNS/TLS, segredos, texto jurídico, conteúdo/entregabilidade de e-mail, contas de providers, backups/criptografia off-host, routing de alertas, capacidade, upgrades e decisões de incidente. O AuthKit fornece health/métricas, primitivas de auditoria, jobs limitados, APIs de revogação e harnesses; não é SIEM externo, mailbox, serviço de backup nem certificação de compliance.
+O operador é responsável por hardening do host, DNS/TLS, segredos, texto jurídico, conteúdo/entregabilidade de e-mail, contas de providers, backups/criptografia off-host, routing de alertas, capacidade, upgrades e decisões de incidente. O AuthKit fornece health/métricas, primitivas de auditoria, jobs limitados, APIs de revogação e scripts; não é SIEM externo, mailbox, serviço de backup nem certificação de compliance.
 
 ## Verificações rotineiras
 
 - Consulte `/actuator/health` por TLS e faça scrape de `/actuator/prometheus` apenas em rede confiável com `X-Worker-Token`.
 - Monitore erros/latência, saturação Argon2, pool PostgreSQL, falhas Redis, falhas de autenticação, lockouts, replay de refresh, falha de auditoria, backlog/idade/dead do outbox e retenção.
-- Trate `security_effects_outstanding > 0` por cinco minutos como crítico e siga [reconciliação de efeitos de segurança](runbooks/security-effect-reconciliation.md). O estado vivo no PostgreSQL mantém credenciais stale negadas enquanto a limpeza Redis tenta novamente.
+- Trate `security_effects_outstanding > 0` por cinco minutos como crítico e siga [reconciliação de efeitos de segurança](runbooks/security-effect-reconciliation-ptBR.md). O estado vivo no PostgreSQL mantém credenciais stale negadas enquanto a limpeza Redis tenta novamente.
 - Use `GET /api/v1/admin/operations` para contagens não secretas de aceite e postura. Use eventos paginados por cursor para investigação e exporte para o SIEM do operador quando necessário.
 - Trate `ACCEPTED` como aceite do provider. Observação da inbox é separada e nunca deve ser inferida do aceite.
 
@@ -63,7 +63,7 @@ vínculo dos tokens emitidos. Usuários e registros de autorização existentes 
 preservados. Codes anteriores ao upgrade expiram sob o TTL original e carecem
 do novo vínculo de emissão.
 
-Introduza nova chave RSA e `kid`, mantenha a pública anterior pelo maior lifetime emitido, valide refresh de JWKS downstream e então revogue/remova a antiga. Rotacione worker, Redis, banco, providers e chave MFA usando janelas anteriores quando suportadas. Pepper usa invalidação coordenada sem overlap online: siga [rotação de chaves](runbooks/key-rotation.md), incluindo manutenção, invalidação dos estados dependentes e verificação histórica de audit.
+Introduza nova chave RSA e `kid`, mantenha a pública anterior pelo maior lifetime emitido, valide refresh de JWKS downstream e então revogue/remova a antiga. Rotacione worker, Redis, banco, providers e chave MFA usando janelas anteriores quando suportadas. Pepper usa invalidação coordenada sem overlap online: siga [rotação de chaves](runbooks/key-rotation-ptBR.md), incluindo manutenção, invalidação dos estados dependentes e verificação histórica de audit.
 
 Email de recovery permanece `WAITING_ACTIVATION` até a ativação durável do token.
 Falhas Redis têm retry automático sem estender expiry nem recriar token consumido.
@@ -76,3 +76,16 @@ effects pending, failed e processing nunca são purgados.
 ## Capacidade e prova de release
 
 Execute carga mista, burst hostil e soak de pelo menos quatro horas na classe declarada de 2 vCPU/4 GiB. Registre commit, digest, configuração sem segredos, dados, p50/p95/p99, throughput, erros, CPU, memória, GC, saturação PostgreSQL/Redis, fila Argon2 e backlog. Estimativas e mocks não são evidência. Google/OIDC, SMTP/Resend, topologias TLS, cliente/conformance OAuth externo, JWKS downstream, routing de alertas, restore limpo e backup off-host ficam `NÃO COMPROVADOS` até execução real.
+
+## Procedimentos por alerta
+
+- [Integridade ou perda de auditoria](runbooks/audit-integrity-ptBR.md)
+- [Anomalia nas falhas de autenticação](runbooks/authentication-anomaly-ptBR.md)
+- [Espera persistente no pool PostgreSQL](runbooks/database-pool-pressure-ptBR.md)
+- [Degradação de dependências](runbooks/dependency-degradation-ptBR.md)
+- [E-mails em estado DEAD](runbooks/email-dead-ptBR.md)
+- [Falha de saúde e prontidão](runbooks/health-readiness-ptBR.md)
+- [Rotação de chaves e credenciais](runbooks/key-rotation-ptBR.md)
+- [Reutilização de refresh token](runbooks/refresh-token-reuse-ptBR.md)
+- [Falha do agendador](runbooks/scheduler-failure-ptBR.md)
+- [Reconciliação de efeitos de segurança](runbooks/security-effect-reconciliation-ptBR.md)

@@ -12,7 +12,7 @@
 
     <groupId>com.example.authkit</groupId>
     <artifactId>authkit-resource-server-sample</artifactId>
-    <version>0.1.0-rc.7</version>
+    <version>0.1.0</version>
     <name>AuthKit Resource Server Sample</name>
 
     <properties>

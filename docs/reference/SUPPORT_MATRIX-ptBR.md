@@ -2,11 +2,11 @@
 
 [English](SUPPORT_MATRIX.md) | [Português (Brasil)](SUPPORT_MATRIX-ptBR.md)
 
-O inglês é autoritativo quando houver divergência de tradução. Esta matriz está vinculada ao candidate da release v0.1.0.
+O inglês é autoritativo quando houver divergência de tradução. Esta matriz está vinculada ao versão 0.1.0.
 
-## Golden path candidato
+## Implantação de referência
 
-O único alvo submetido aos gates da v0.1 é um container OCI do AuthKit em Linux com Java 21, PostgreSQL 17, Redis 7 autenticado, envio direto por outbox durável, SMTP sobre TLS ou Resend e reverse proxy TLS. É uma implantação greenfield de instância única e não promete alta disponibilidade nem migração ao vivo. Essa classificação define o escopo do candidato; ela não declara prontidão para produção enquanto as provas de release e a auditoria final estiverem incompletas.
+O único alvo submetido aos gates da v0.1 é um container OCI do AuthKit em Linux com Java 21, PostgreSQL 17, Redis 7 autenticado, envio direto por outbox durável, SMTP sobre TLS ou Resend e reverse proxy TLS. É uma implantação greenfield de instância única e não promete alta disponibilidade nem migração ao vivo.
 
 ## Caminhos experimentais e não suportados
 

@@ -1,36 +1,36 @@
-# AuthKit
+# AuthKit by Wavern
 
 [English](README.md) | [Português (Brasil)](README-ptBR.md)
 
 English is authoritative when translations differ.
 
-AuthKit is a headless, standalone authentication and identity service for greenfield SaaS applications. It provides first-party sessions, MFA and passkeys, Google and allowlisted generic OIDC federation, and an OAuth 2.0/OIDC authorization server.
+AuthKit is a self-hosted authentication service for a SaaS launching its first production system. It manages identities, sessions, passkeys, TOTP and social login. Your application owns the interface, organizations, subscriptions and access to business resources.
 
-AuthKit v0.1 targets greenfield initial SaaS launches through the documented golden path. It is not a live authentication migration product and makes no unmeasured scale or availability claim. The current working tree is an unpublished release candidate under implementation audit; production readiness has not been established and no deployment or publication is authorized before every mandatory gate passes.
+[Start with a test account](docs/GETTING_STARTED.md) · [Read the guides](docs/README.md) · [Open the portal](https://brenomega.github.io/authkit/0.1.0/en/)
 
-## v0.1 golden path
+## Choose a browser flow
 
-The supported topology is one AuthKit OCI container on Linux with Java 21, PostgreSQL 17, authenticated Redis 7, direct durable email outbox dispatch, SMTP with required TLS or Resend, and a TLS reverse proxy. This is a single-instance topology; high availability, zero-downtime migration from another identity system, organization tenancy, and unmeasured capacity are outside the v0.1 contract.
+| Application | Integration |
+|---|---|
+| Same site | Use [first-party sessions](samples/first-party-same-site/README.md) with a memory-only access token and an HttpOnly refresh cookie protected by CSRF. |
+| Different sites | Use [Authorization Code with PKCE S256](samples/oauth-cross-site/README.md) and verify the token audience and class in your [resource server](samples/resource-server-spring/README.md). |
 
-Start with the [golden-path installation](docs/INSTALL.md), then use the [configuration reference](docs/CONFIGURATION.md), [email-template contract](docs/EMAIL_TEMPLATES.md), [security model](docs/SECURITY_MODEL.md), [operations guide](docs/OPERATIONS.md), and [OpenAPI contract](docs/openapi.yaml). The [support matrix](docs/reference/SUPPORT_MATRIX.md) is explicit about unsupported preview paths; [requirement traceability](docs/TRACEABILITY.md) and the [16 release gates](docs/release/RELEASE_GATES.md) state what is implemented and what remains unproven.
+AuthKit accepts Google and allowlisted OIDC providers. It links identities by issuer and subject. Matching email addresses never authorize automatic linking.
 
-## Security boundaries
+## Production scope
 
-- `tenant_id` is an opaque one-person partition, never an organization or host-product authorization model.
-- Roles are only `USER` and `PLATFORM_ADMIN`.
-- First-party access, OAuth access, and ID tokens are separate classes and require explicit `token_use`.
-- Refresh credentials and ceremony state are server-side, rotating or one-time, and immediately revocable inside AuthKit.
-- Email HTML, localization, and branding belong to the integrating operator. AuthKit only validates, safely renders, queues, and records provider acceptance.
-- OAuth/OIDC implements Authorization Code with PKCE S256. Implicit, password, client credentials, device, PAR, JAR, CIBA, and dynamic registration are not implemented.
+The v0.1.0 production-ready designation applies to a greenfield initial SaaS launch within the documented golden path after the [release gates](docs/release/RELEASE_GATES.md) pass. Evaluation builds are for testing. The supported deployment uses one Linux host, Caddy for TLS, one AuthKit container, PostgreSQL 17 and authenticated Redis 7. A durable outbox dispatches email through SMTP with TLS and verified deduplication or Resend.
 
-## Development
+Plan for maintenance windows. The release excludes high availability, live migration and capacity beyond measured workloads. See the [support matrix](docs/reference/SUPPORT_MATRIX.md), [architecture](docs/architecture/SYSTEM_DESIGN.md) and [operations guide](docs/OPERATIONS.md).
 
-Java 21 and Docker are required for the complete suite:
+## Verify and contribute
+
+[Install and verify the signed artifacts](docs/INSTALL.md) · [API contract](docs/openapi.yaml) · [Security model](docs/SECURITY_MODEL.md) · [Releases](https://github.com/brenomega/authkit/releases)
+
+Build from source with Java 21 and Docker. The tests use real PostgreSQL and Redis containers.
 
 ```sh
 ./mvnw clean verify
 ```
 
-Tests that prove PostgreSQL and Redis semantics use Testcontainers. Production artifacts must also pass `testing/release/inspect-release-artifacts.sh`; test profiles and private test keys must never occur in the JAR, image, or build context.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [SUPPORT.md](SUPPORT.md), and [LICENSE](LICENSE). Contributions use DCO and Apache-2.0; no CLA is currently required.
+[Contribute](CONTRIBUTING.md) · [Report vulnerabilities privately](SECURITY.md) · [Support](SUPPORT.md) · [Apache License 2.0](LICENSE)

@@ -12,6 +12,9 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[2]
 NON_DISTRIBUTION_REPORTS: set[Path] = set()
 CANONICAL_PAIRS = (
+    "GETTING_STARTED",
+    "THREAT_MODEL",
+    "USE_CASES",
     "CONFIGURATION",
     "EMAIL_TEMPLATES",
     "INSTALL",
@@ -24,8 +27,11 @@ CANONICAL_PAIRS = (
 NESTED_PAIRS = (
     "architecture/SYSTEM_DESIGN",
     "proof/README",
+    "proof/performance-baselines",
+    "reference/ENVIRONMENT_VARIABLES",
     "reference/SUPPORT_MATRIX",
     "release/RELEASE_GATES",
+    *(f"runbooks/{p.stem}" for p in sorted((ROOT / "docs/runbooks").glob("*.md")) if not p.stem.endswith("-ptBR")),
 )
 LINK = re.compile(r"(?<!!)\[[^]]*]\(([^)]+)\)")
 
@@ -37,18 +43,28 @@ def fail(message: str, failures: list[str]) -> None:
 def main() -> int:
     failures: list[str] = []
 
-    for stem in (*CANONICAL_PAIRS, *NESTED_PAIRS):
-        english = ROOT / "docs" / f"{stem}.md"
-        portuguese = ROOT / "docs" / f"{stem}-ptBR.md"
+    pairs = [ROOT / "docs" / stem for stem in (*CANONICAL_PAIRS, *NESTED_PAIRS)]
+    pairs.extend([ROOT / "README", ROOT / "docs/README", ROOT / "deploy/golden/secrets/README"])
+    pairs.extend(file.with_suffix("") for file in sorted((ROOT / "samples").glob("*/README.md")))
+    for stem in pairs:
+        english = stem.with_suffix(".md")
+        portuguese = stem.with_name(stem.name + "-ptBR.md")
         if not english.is_file():
             fail(f"missing normative document: {english.relative_to(ROOT)}", failures)
         if not portuguese.is_file():
             fail(f"missing pt-BR pair: {portuguese.relative_to(ROOT)}", failures)
+        if english.is_file() and portuguese.is_file():
+            selector = f"[English]({english.name}) | [Português (Brasil)]({portuguese.name})"
+            for document in (english, portuguese):
+                if selector not in document.read_text(encoding="utf-8"):
+                    fail(f"missing reciprocal selector: {document.relative_to(ROOT)}", failures)
 
     markdown_files = sorted(
         path for path in ROOT.rglob("*.md")
         if ".git" not in path.parts
         and "target" not in path.parts
+        and "node_modules" not in path.parts
+        and "dist" not in path.parts
         # Generated evidence backups (including third-party tool installations)
         # are excluded from Git/source/OCI, not part of the public doc corpus.
         and ".release-evidence-history" not in path.parts
@@ -82,7 +98,7 @@ def main() -> int:
 
     print(
         f"Documentation validation passed: {len(markdown_files)} Markdown files, "
-        f"{len(CANONICAL_PAIRS) + len(NESTED_PAIRS)} EN/pt-BR pairs, 37 AK rows."
+        f"{len(pairs)} EN/pt-BR pairs, 37 AK rows."
     )
     return 0
 

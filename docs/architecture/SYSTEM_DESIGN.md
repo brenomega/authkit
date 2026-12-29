@@ -6,24 +6,29 @@ English is authoritative when translations differ.
 
 ## Trust and data boundaries
 
+Arrows point from caller to receiver. Dashed arrows show replies in sequence diagrams. Caddy handles public HTTPS. The worker uses the internal network and its own token. The diagram separates host services from external integrations.
+
 ```mermaid
-flowchart LR
-  Browser[Browser application] -->|TLS, cookies + CSRF or OAuth PKCE| Proxy[Caddy trusted peer]
-  Client[OAuth/OIDC client] -->|TLS, standard wire formats| Proxy
-  Proxy -->|fixed peer, overwritten forwarding headers| AK[AuthKit]
-  AK -->|runtime DML| PG[(PostgreSQL 17)]
-  AK -->|sessions, one-time state, abuse controls| Redis[(Redis 7)]
-  AK -->|durable direct outbox| Mail[SMTP TLS or Resend]
-  Retention[Restricted retention worker] -->|SECURITY DEFINER functions only| PG
-  Resource[Resource server] -->|JWKS + optional live internal introspection| AK
+flowchart TB
+  Client[Browser or OAuth client] -->|HTTPS| Caddy[Caddy]
+  subgraph Host[Linux · Compose]
+  Caddy -->|HTTP 8080 · peer .10| AK[AuthKit]
+  AK -->|SQL 5432| PG[(PostgreSQL 17)]
+  AK -->|TCP 6379| Redis[(Redis 7)]
+  end
+  AK -->|Outbox| Mail[SMTP TLS or Resend]
 ```
 
 The browser never receives provider tokens after federation. First-party refresh tokens are HttpOnly same-site cookies protected by double-submit CSRF; access tokens are short-lived and memory-only. Cross-site OAuth clients use Authorization Code with state, nonce, exact redirect URI, and PKCE S256. OAuth refresh tokens are opaque rotating credentials tied to a locked family. `tenant_id` partitions one person's records and carries no organization authority.
 
+### Restricted access
+
+The resource server verifies tokens using public JWKS. Live first-party introspection requires the trusted worker network and a separate token. The retention job uses its own database role and can purge only through audited SECURITY DEFINER functions.
+
 ## Internal dependency direction
 
 ```mermaid
-flowchart LR
+flowchart TB
   HTTP[Controllers and security filters] --> APP[Lifecycle/application services]
   JOBS[Schedulers and offline commands] --> APP
   APP --> DOMAIN[Entities, invariants and value objects]
@@ -47,8 +52,9 @@ erDiagram
   USER ||--o{ MFA_CREDENTIAL : owns
   USER ||--o{ SOCIAL_IDENTITY : links
   USER ||--o{ OAUTH_CONSENT : grants
+  OAUTH_CLIENT ||--o{ OAUTH_REFRESH_FAMILY : limits
+  OAUTH_REFRESH_FAMILY ||--o{ OAUTH_REFRESH_TOKEN : rotates
   USER ||--o{ OAUTH_REFRESH_FAMILY : owns
-  USER ||--o{ ONE_TIME_STATE : binds
   EMAIL_OUTBOX }o--|| USER : notifies
 ```
 
@@ -64,13 +70,19 @@ flowchart TB
     A1 --> R1[(Redis 7)]
     A1 --> E1[SMTP TLS or Resend]
   end
+```
+
+### Topologies outside v0.1 support
+
+```mermaid
+flowchart TB
   subgraph Scale[Unsupported scale-out planning topology]
     LB[Trusted proxy/load balancer] --> A2[AuthKit replica A]
     LB --> A3[AuthKit replica B]
     A2 & A3 --> P2[(PostgreSQL 17)]
     A2 & A3 --> R2[(Redis 7 required)]
   end
-  subgraph Experimental[Explicitly experimental]
+  subgraph Experimental[Unsupported preview]
     A4[Single AuthKit instance] --> P3[(PostgreSQL 17)]
     A4 --> J[JDBC token storage]
   end
@@ -148,9 +160,9 @@ sequenceDiagram
   AK->>PG: Lock user, consume once, audit
   App->>AK: Login
   AK->>R: Create revocable rotating session
-  AK-->>App: Access token in response; refresh/CSRF cookies
+  AK-->>App: Access token in response, refresh/CSRF cookies
   App->>AK: Refresh with cookies + CSRF header
-  AK->>R: Atomic rotation; replay revokes session
+  AK->>R: Atomic rotation, replay revokes session
 ```
 
 ### Federation without email auto-link
@@ -162,7 +174,7 @@ sequenceDiagram
   participant AK as AuthKit
   participant IdP as Allowlisted OIDC provider
   UI->>AK: Start with providerKey
-  AK-->>UI: Provider URL; server keeps state/nonce/PKCE
+  AK-->>UI: Provider URL, server keeps state/nonce/PKCE
   UI->>IdP: Authenticate
   IdP->>AK: Exact callback with state + code
   AK->>IdP: Code exchange and signed ID-token validation
@@ -170,7 +182,7 @@ sequenceDiagram
   alt Existing identity
     AK-->>UI: First-party session
   else Matching email only
-    AK-->>UI: Explicit link required; no automatic link
+    AK-->>UI: Explicit link required, no automatic link
   end
   AK->>AK: Discard provider access/refresh/ID tokens
 ```
@@ -207,7 +219,7 @@ sequenceDiagram
   AK->>PG: State mutation + critical audit in one transaction
   Note over AK,PG: Audit failure rolls back the mutation
   RW->>PG: Scoped SECURITY DEFINER purge function
-  PG->>PG: Retention outcome appended; direct DELETE denied
+  PG->>PG: Retention outcome appended, direct DELETE denied
 ```
 
 All administrative searches use short-lived signed cursors bound to the query. Bootstrap of the first administrator is an offline one-shot command; it is not exposed through HTTP.
@@ -215,13 +227,19 @@ All administrative searches use short-lived signed cursors bound to the query. B
 ## Backup, restore and signing-key rotation
 
 ```mermaid
-flowchart LR
+flowchart TB
   Freeze[Record candidate and UTC cutoff] --> Dump[pg_dump + Redis RDB]
   Dump --> Hash[SHA-256, encrypt and copy off-host]
   Hash --> Clean[Clean PostgreSQL/Redis host]
   Clean --> Restore[Restore PostgreSQL then Redis]
   Restore --> Verify[Flyway, row counts, sessions, audit chain and smoke]
 
+```
+
+### Signing key rotation
+
+```mermaid
+flowchart TB
   Current[Current signing key] --> Add[Configure new current + previous public key]
   Add --> Publish[Publish both kids in JWKS]
   Publish --> Issue[Issue only with new kid]

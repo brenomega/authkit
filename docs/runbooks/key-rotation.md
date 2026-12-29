@@ -1,5 +1,9 @@
 # Key or credential rotation
 
+[English](key-rotation.md) | [Português (Brasil)](key-rotation-ptBR.md)
+
+English is authoritative when translations differ.
+
 Identify the previous worker token or retiring JWT/MFA key still in use. Confirm all consumers received the new key ID and material, then roll consumers individually and observe authentication. Do not remove previous verification/decryption material until the overlap and maximum token/message lifetime expire. After prior-key traffic reaches zero, revoke/remove it, verify unknown and revoked `kid` rejection, and record both old/new key IDs without secret material.
 
 `AuthKitKeyLifecycleFailure` is critical for runtime

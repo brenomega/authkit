@@ -4,7 +4,7 @@
 
 O inglês é autoritativo quando houver divergência de tradução.
 
-O repositório identifica `0.1.0-rc.7` como candidato para validação dos gates. O build candidato fornece evidência para auditoria. A publicação requer autorização do mantenedor.
+O repositório identifica `0.1.0` como candidato para validação dos gates. O build candidato fornece evidência para auditoria. A publicação requer autorização do mantenedor.
 
 1. Registre branch, HEAD, status completo e checksum do patch. Se a árvore estiver dirty, identifique-a como candidato de árvore e não atribua as mudanças apenas ao HEAD.
 2. Mantenha revision/changelist, changelog, OpenAPI, docs, labels OCI e manifesto de evidência coerentes.
@@ -24,3 +24,10 @@ Execute `testing/release/build-candidate-evidence.sh --multiarch --require-scans
 Para uma distribuição autorizada, use um commit aprovado e limpo. Publique atestações de proveniência do repositório oficial para o manifesto de checksums, o pacote-fonte, o JAR e o digest exato do índice OCI. Vincule as atestações à referência da versão e ao commit de origem. Execute os comandos de verificação do guia de instalação em um download limpo antes de contabilizar a prova do operador.
 
 Uma tag autorizada `v0.1.0-rc.N` executa o [workflow do candidato](../.github/workflows/release-candidate.yml) no repositório oficial. Ele compila a partir da tag, verifica o digest do índice no registry, publica as atestações e disponibiliza os artefatos do operador em uma pré-release em rascunho. Baixe os artefatos do rascunho e verifique tag, commit, checksums e atestações antes de tornar a pré-release visível. Marque o candidato publicado como pré-release e mantenha-o fora da seleção de release mais recente.
+
+
+## Promoção do conteúdo aprovado
+
+O workflow de preparação usa a branch `release/authkit-v0.1.0-final` para construir a versão interna 0.1.0. A tag de avaliação identifica o commit e a pré-release contém os seis artefatos. O registro usa a etiqueta `0.1.0-audit.1`. Execute as verificações da [instalação](INSTALL-ptBR.md) e preserve a identidade completa antes da auditoria.
+
+Somente após GO independente e autorização do mantenedor, confirme o commit, a árvore, os checksums e o digest. Promova os mesmos bytes para a tag final, sem recompilar. Verifique o índice e os downloads anônimos antes de divulgar a versão. Em caso de divergência, interrompa a divulgação, preserve as provas e notifique o mantenedor. Para uma falha de segurança, use o [canal privado](../SECURITY.md). Uma reversão de esquema exige restore dos snapshots compatíveis.

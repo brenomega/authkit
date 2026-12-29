@@ -6,9 +6,9 @@ English is authoritative when translations differ.
 
 ## Choose one browser topology
 
-A same-site first-party application uses AuthKit login, a memory-only access token, and the `HttpOnly; Secure; SameSite=Strict` refresh cookie with the readable CSRF cookie echoed in the configured header. Follow `samples/first-party-same-site`.
+A same-site first-party application uses AuthKit login, a memory-only access token, and the `HttpOnly; Secure; SameSite=Strict` refresh cookie with the readable CSRF cookie echoed in the configured header. Follow [first-party-same-site](../samples/first-party-same-site/README.md).
 
-A cross-site application is an OAuth/OIDC client. Use Authorization Code with state, nonce for `openid`, exact redirect URI, and PKCE S256. Keep ceremony state briefly in `sessionStorage`, remove callback parameters immediately, and keep issued tokens in memory; a production browser client should use a backend-for-frontend for durable refresh custody. Follow `samples/oauth-cross-site`.
+A cross-site application is an OAuth/OIDC client. Use Authorization Code with state, nonce for `openid`, exact redirect URI, and PKCE S256. Keep ceremony state briefly in `sessionStorage`, remove callback parameters immediately, and keep issued tokens in memory; a production browser client should use a backend-for-frontend for durable refresh custody. Follow [oauth-cross-site](../samples/oauth-cross-site/README.md).
 
 Never store access, refresh, MFA, authorization-code, confirmation, recovery, or email-change credentials in `localStorage`. Operator action URLs carry one-time credentials in the URL fragment; remove the fragment with `history.replaceState` before submitting the credential in a JSON body. Fragments must not reach analytics or logs.
 
@@ -54,4 +54,4 @@ testing/proof/fixtures/generate-test-tokens.sh
 AUTHKIT_BASE_URL=https://auth.example.test testing/proof/smoke/negative-contracts.sh
 ```
 
-The fixtures use repository test keys and are never production credentials. The complete wire contract is `docs/openapi.yaml`; configuration and operator responsibilities are in `docs/CONFIGURATION.md` and `docs/OPERATIONS.md`.
+The fixtures use repository test keys and are never production credentials. The complete wire contract is [OpenAPI](openapi.yaml); configuration and operator responsibilities are in [configuration](CONFIGURATION.md) and [operations](OPERATIONS.md).

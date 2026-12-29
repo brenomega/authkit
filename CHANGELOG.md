@@ -2,6 +2,13 @@
 
 All notable changes are documented here. AuthKit uses Semantic Versioning; compatibility is maintained within `0.1.x`, and a future `0.2.0` may include documented breaking changes.
 
+## [0.1.0]
+
+- Initial self-hosted release for new SaaS deployments. Includes first-party sessions, local MFA and passkeys, Google and configured OIDC federation, OAuth 2.0 Authorization Code with mandatory PKCE S256, and an audited administrative API.
+- PostgreSQL 17, authenticated Redis 7 and Caddy form the supported single-host deployment. Email delivery uses a durable outbox with SMTP over TLS or Resend.
+- The release includes English and Brazilian Portuguese guides, browser examples, an OpenAPI contract, signed source and JAR downloads, and a multi-architecture OCI image.
+- The authorization flow handles silent requests, fresh authentication and authorization-code replay. Flyway V29 links issued credentials to the original code and preserves authentication time.
+
 ## [0.1.0-rc.7] - Release candidate
 
 - Persist authorization-code replay audit events synchronously and track migration V29 in the PostgreSQL restore check.
@@ -37,7 +44,7 @@ All notable changes are documented here. AuthKit uses Semantic Versioning; compa
 
 ## [0.1.0-rc.1] - Unreleased
 
-This is an unpublished implementation candidate for objective release-gate validation. It is not a release, tag, production approval, or risk acceptance.
+
 
 ### Added
 

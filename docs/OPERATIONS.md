@@ -4,7 +4,7 @@
 
 English is authoritative when translations differ.
 
-The operator owns host hardening, DNS/TLS, secrets, legal text, email content and deliverability, provider accounts, backups/off-host encryption, alert routing, capacity validation, upgrades, and incident decisions. AuthKit supplies health/metrics, audit primitives, bounded jobs, revocation APIs, and reproducible harnesses; it is not an external SIEM, mailbox, backup service, or compliance certification.
+The operator owns host hardening, DNS/TLS, secrets, legal text, email content and deliverability, provider accounts, backups/off-host encryption, alert routing, capacity validation, upgrades, and incident decisions. AuthKit supplies health/metrics, audit primitives, bounded jobs, revocation APIs, and reproducible scripts; it is not an external SIEM, mailbox, backup service, or compliance certification.
 
 ## Routine checks
 
@@ -75,3 +75,16 @@ bounded retention job; pending, failed and processing effects are never purged.
 ## Capacity and release proof
 
 Run mixed authenticated traffic, hostile bursts, and a soak of at least four hours on the declared 2-vCPU/4-GiB reference class. Record commit, image digest, configuration without secrets, data shape, p50/p95/p99, throughput, errors, CPU, memory, GC, database/Redis saturation, Argon2 queueing, and outbox backlog. Estimates and mock-only results are not evidence. External Google/OIDC, SMTP/Resend, TLS topologies, external OAuth client/conformance, downstream JWKS, alert routing, clean restore, and off-host backup remain `NOT PROVEN` until actually executed.
+
+## Incident procedures
+
+- [Audit integrity or loss](runbooks/audit-integrity.md)
+- [Authentication failure anomaly](runbooks/authentication-anomaly.md)
+- [Sustained PostgreSQL pool wait](runbooks/database-pool-pressure.md)
+- [Dependency degradation](runbooks/dependency-degradation.md)
+- [Email DEAD state](runbooks/email-dead.md)
+- [Health and readiness failure](runbooks/health-readiness.md)
+- [Key or credential rotation](runbooks/key-rotation.md)
+- [Refresh-token reuse](runbooks/refresh-token-reuse.md)
+- [Scheduler failure](runbooks/scheduler-failure.md)
+- [Security-effect reconciliation](runbooks/security-effect-reconciliation.md)

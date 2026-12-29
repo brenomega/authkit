@@ -1,0 +1,18 @@
+name: Bug report
+description: Report a reproducible issue without private data.
+body:
+  - type: markdown
+    attributes:
+      value: For security issues, use the private reporting link in SECURITY.md. Remove credentials and personal data.
+  - type: input
+    id: version
+    attributes:
+      label: Version, image digest and deployment
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps, expected behavior and observed result
+    validations:
+      required: true

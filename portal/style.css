@@ -1,0 +1,136 @@
+@font-face{font-family:Geist;src:url(geist.woff2);font-weight:100 900;font-display:swap}
+@font-face{font-family:Newsreader;src:url(newsreader.woff2);font-weight:200 800;font-display:swap}
+@font-face{font-family:Mono;src:url(geist-mono.woff2);font-weight:100 900;font-display:swap}
+:root{
+  color-scheme:light;
+  --paper:#f7f7f5;
+  --ink:#0e1116;
+  --muted:#4a4f5a;
+  --surface:#fbfbf9;
+  --rule:#e3e3dd;
+  --link:#1d4ed8;
+  --accent:#2563eb;
+  --navy:#24395c;
+  --width:1240px;
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --paper:#0d1117;
+  --ink:#ecedee;
+  --muted:#c5d5fa;
+  --surface:#161b22;
+  --rule:#4a4f5a;
+  --link:#c5d5fa;
+  --accent:#1d4ed8;
+  --navy:#ecedee;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme]){
+    color-scheme:dark;
+    --paper:#0d1117;
+    --ink:#ecedee;
+    --muted:#c5d5fa;
+    --surface:#161b22;
+    --rule:#4a4f5a;
+    --link:#c5d5fa;
+    --accent:#1d4ed8;
+    --navy:#ecedee;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:1.05rem/1.65 Geist,system-ui,sans-serif}
+main,footer,.bar{width:min(92%,var(--width));margin:auto}
+a{color:var(--link);text-underline-offset:.2em}
+a:hover{text-decoration-thickness:.14em}
+button,input,summary{font:inherit;color:inherit;cursor:pointer}
+button,input{background:var(--surface);border:1px solid var(--muted);border-radius:.35rem;padding:.35rem .8rem}
+button:hover{color:var(--link)}
+:focus-visible{outline:3px solid var(--link);outline-offset:4px}
+.skip{position:absolute;left:-100vw}
+.skip:focus{left:.5rem;top:.5rem;background:var(--surface);padding:.6rem;z-index:4}
+.bar,header nav,.langs{display:flex;align-items:center;gap:1.4rem;flex-wrap:wrap}
+.bar{font-size:.94rem;padding:1.3rem 0;border-bottom:1px solid var(--rule)}
+.bar a,aside a,.guide nav a{text-decoration:none;color:var(--ink)}
+.bar a:hover,aside a:hover,.guide nav a:hover{text-decoration:underline}
+.bar [aria-current=page],.guide [aria-current=page]{font-weight:650;color:var(--link)}
+.brand{font-weight:750;font-size:1.6rem;letter-spacing:-.055em;margin-right:auto}
+.langs{gap:.45rem}
+h1,h2,h3{line-height:1.15;letter-spacing:-.035em;text-wrap:balance}
+h1{font:500 clamp(2.2rem,4vw,3.45rem)/1.06 Newsreader,Georgia,serif;margin:.35em 0 .6em}
+h2{font-size:1.55rem;margin:2.2rem 0 .9rem}
+h3{font-size:1.2rem;margin-top:2rem}
+p,li{overflow-wrap:anywhere}
+code,pre{font-family:Mono,monospace;font-size:.9em}
+code{color:var(--navy)}
+pre,.table,.diagram{overflow:auto;max-width:100%;background:var(--surface);border:1px solid var(--rule);padding:1rem}
+pre code{font-size:1em}
+.copy{font-size:.86rem;display:block;margin-left:auto}
+table{font-size:.94rem;border-collapse:collapse;width:100%}
+th,td{padding:.65rem;text-align:left;border-bottom:1px solid var(--rule);vertical-align:top;min-width:7rem}
+th{color:var(--navy)}
+.guide{display:grid;grid-template-columns:minmax(12rem,1fr) minmax(0,3.2fr) minmax(9rem,.9fr);gap:4%;padding:3.25rem 0}
+.guide nav,.guide aside{position:sticky;top:1.5rem;align-self:start;max-height:90vh;overflow:auto;font-size:.92rem;line-height:1.42;padding:0 .45rem}
+.guide nav a,.guide aside a{display:block;padding:.36rem 0}
+.guide nav h2,.guide aside h2{font:650 .94rem Geist;letter-spacing:0;margin:1.5rem 0 .55rem}
+.guide nav section:first-of-type h2,.guide aside h2{margin-top:.25rem}
+.guide summary{display:none}
+.guide article{min-width:0}
+.diagram{margin:1.8rem 0}
+.diagram svg{display:block;margin:auto;max-width:none!important}
+footer{border-top:1px solid var(--rule);padding:2.5rem 0;font-size:.9rem;color:var(--muted)}
+dialog{width:min(90%,38rem);border:1px solid var(--rule);padding:1.5rem;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:rgb(13 17 23 / .6)}
+dialog form{float:right}
+dialog label{display:block;margin:.5rem 0 1rem}
+dialog input{width:100%}
+#results a{display:block;padding:.6rem 0}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:7%;align-items:center;padding:clamp(3rem,6vw,6rem) 0}
+.hero h1{font-size:clamp(2.65rem,5.2vw,4.8rem);line-height:1.02}
+.hero p{max-width:48ch;color:var(--muted)}
+.hero small{font: .9rem Mono;color:var(--navy)}
+.hero .cta{display:inline-block;background:var(--accent);color:white;text-decoration:none;border-radius:.35rem;padding:.75rem 1.2rem;margin:1rem 1.2rem 0 0;font-size:1rem;font-weight:550}
+.hero .cta:hover{background:#1d4ed8}
+.hero figure{margin:0}
+.hero figcaption{font-size:.92rem;color:var(--muted);margin-top:1rem}
+.hero svg{width:100%;display:block}
+.paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5%;border-block:1px solid var(--rule);padding:2.25rem 0}
+.paths h2{margin:0 0 .8rem}
+.paths p{color:var(--muted)}
+.landing{max-width:78ch;margin:3rem 0 4rem}
+@media(max-width:1100px){
+  .guide{grid-template-columns:minmax(11rem,1fr) minmax(0,3fr)}
+  .guide aside{display:none}
+}
+@media(max-width:900px){
+  .guide,.hero,.paths{grid-template-columns:minmax(0,1fr);gap:2rem}
+  .guide nav{position:static;max-height:none}
+  .guide summary{display:block;font-weight:600;padding:.7rem 0;border-bottom:1px solid var(--rule)}
+  .hero{padding:2.6rem 0}
+  .hero figure{max-width:30rem}
+  .bar{gap:.8rem}
+  .bar nav{order:4;width:100%;gap:1.15rem}
+  .langs{order:3}
+  .guide{padding:1.4rem 0}
+}
+@media(max-width:520px){
+  .langs{width:100%;font-size:.87rem}
+  .bar{padding:.8rem 0}
+  .hero h1{font-size:2.5rem}
+  .hero .cta{margin-right:.7rem}
+  .hero p{font-size:1rem}
+  .hero figure{overflow:auto}
+  .hero svg{min-width:305px}
+  body{font-size:1rem}
+}
+
+.brand span{font-size:.8rem;letter-spacing:0;font-weight:500}
+.hero svg text{font-size:15px;stroke:none;fill:var(--link);text-anchor:middle}
+.hero svg g:last-child text{fill:var(--ink);font-size:18px}
+.hero svg g:first-child text{font-family:Mono,monospace}
+
+.diagram{background:#fbfbf9;color:#0e1116}
+.diagram img{display:block;margin:auto;min-width:min(100%,440px);width:auto;max-width:none}
+.diagram img{max-width:100%;min-width:520px}
+.diagram img[src$="diagram-1.svg"],.diagram img[src$="diagram-14.svg"]{min-width:330px}
+.hero h1{margin-bottom:.4em}
+.hero{padding-block:clamp(2.5rem,4.5vw,4.7rem)}

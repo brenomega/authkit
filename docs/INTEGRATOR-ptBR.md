@@ -6,9 +6,9 @@ O inglês é autoritativo quando houver divergência de tradução.
 
 ## Escolha uma topologia de browser
 
-Uma aplicação first-party same-site usa o login AuthKit, access token apenas em memória e o cookie de refresh `HttpOnly; Secure; SameSite=Strict`, espelhando o cookie CSRF legível no header configurado. Siga `samples/first-party-same-site`.
+Uma aplicação first-party same-site usa o login AuthKit, access token apenas em memória e o cookie de refresh `HttpOnly; Secure; SameSite=Strict`, espelhando o cookie CSRF legível no header configurado. Siga [first-party-same-site](../samples/first-party-same-site/README-ptBR.md).
 
-Uma aplicação cross-site é cliente OAuth/OIDC. Use Authorization Code, state, nonce para `openid`, redirect URI exata e PKCE S256. Mantenha o estado da cerimônia brevemente em `sessionStorage`, remova os parâmetros do callback imediatamente e mantenha tokens emitidos em memória; um cliente browser de produção deve usar backend-for-frontend para custodiar refresh durável. Siga `samples/oauth-cross-site`.
+Uma aplicação cross-site é cliente OAuth/OIDC. Use Authorization Code, state, nonce para `openid`, redirect URI exata e PKCE S256. Mantenha o estado da cerimônia brevemente em `sessionStorage`, remova os parâmetros do callback imediatamente e mantenha tokens emitidos em memória; um cliente browser de produção deve usar backend-for-frontend para custodiar refresh durável. Siga [oauth-cross-site](../samples/oauth-cross-site/README-ptBR.md).
 
 Nunca armazene credenciais access, refresh, MFA, authorization-code, confirmação, recovery ou mudança de e-mail em `localStorage`. URLs de ação do operador carregam credenciais one-time no fragmento; remova-o com `history.replaceState` antes de submeter a credencial em JSON. Fragmentos não podem chegar a analytics ou logs.
 
@@ -54,4 +54,4 @@ testing/proof/fixtures/generate-test-tokens.sh
 AUTHKIT_BASE_URL=https://auth.example.test testing/proof/smoke/negative-contracts.sh
 ```
 
-As fixtures usam chaves de teste do repositório e nunca são credenciais de produção. O wire contract completo está em `docs/openapi.yaml`; configuração e responsabilidades ficam em `docs/CONFIGURATION-ptBR.md` e `docs/OPERATIONS-ptBR.md`.
+As fixtures usam chaves de teste do repositório e nunca são credenciais de produção. O wire contract completo está em [OpenAPI](openapi.yaml); configuração e responsabilidades ficam em `docs/CONFIGURATION-ptBR.md` e `docs/OPERATIONS-ptBR.md`.

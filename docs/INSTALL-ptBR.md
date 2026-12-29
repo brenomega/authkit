@@ -10,13 +10,27 @@ Este procedimento instala a topologia v0.1 suportada de instância única: AuthK
 
 Use GitHub CLI com suporte a `gh attestation verify`, `jq` e GNU `sha256sum`. Consulte as versões oficiais e escolha a tag explícita da versão aprovada para o seu ambiente. Candidatos são destinados à avaliação.
 
+A pré-release de avaliação usa a tag `v0.1.0-audit.1` e os mesmos arquivos internos da versão 0.1.0. O build parte da branch de preparação. Confira a referência de origem e o commit da tag, inclusive após a promoção.
+
 ```sh
 set -euo pipefail
 repo=brenomega/authkit
 gh release list --repo "$repo" --exclude-drafts
 read -r -p 'Tag da release aprovada: ' tag
-[[ $tag =~ ^v[0-9]+[.][0-9]+[.][0-9]+(-rc[.][0-9]+)?$ ]]
-version=${tag#v}
+case "$tag" in
+  v0.1.0|v0.1.0-audit.1)
+    version=0.1.0
+    ref=refs/heads/release/authkit-v0.1.0-final
+    ;;
+  v0.1.0-rc.[0-9]*)
+    [[ "$tag" =~ ^v0[.]1[.]0-rc[.][0-9]+$ ]]
+    version=${tag#v}
+    ref=refs/tags/$tag
+    ;;
+  *) exit 1 ;;
+esac
+approved=$(gh api "repos/$repo/git/ref/tags/$tag" --jq 'select(.object.type=="commit") | .object.sha')
+[[ "$approved" =~ ^[a-f0-9]{40}$ ]]
 source="authkit-${version}-source.tar.gz"
 jar="authkit-${version}.jar"
 mkdir "authkit-download-${version}"
@@ -24,14 +38,17 @@ cd "authkit-download-${version}"
 gh release download "$tag" --repo "$repo" \
   --pattern release.json --pattern checksums.sha256 --pattern "$source" \
   --pattern "$jar" --pattern bom.json --pattern bom.xml
-gh attestation verify checksums.sha256 --repo "$repo" --source-ref "refs/tags/$tag"
+gh attestation verify checksums.sha256 --repo "$repo" --source-ref "$ref" --source-digest "$approved"
 sha256sum --strict --check checksums.sha256
 commit=$(jq -er '.commit | select(test("^[a-f0-9]{40}$"))' release.json)
+test "$commit" = "$approved"
 image=$(jq -er --arg v "$version"   'select(.version == $v) | .image | select(test("^ghcr[.]io/brenomega/authkit@sha256:[a-f0-9]{64}$"))' release.json)
-gh attestation verify "$source" --repo "$repo" --source-ref "refs/tags/$tag" --source-digest "$commit"
-gh attestation verify "$jar" --repo "$repo" --source-ref "refs/tags/$tag" --source-digest "$commit"
-gh attestation verify "oci://$image" --repo "$repo" --source-ref "refs/tags/$tag" --source-digest "$commit"
-docker buildx imagetools inspect "$image"
+gh attestation verify "$source" --repo "$repo" --source-ref "$ref" --source-digest "$commit"
+gh attestation verify "$jar" --repo "$repo" --source-ref "$ref" --source-digest "$commit"
+gh attestation verify "oci://$image" --repo "$repo" --source-ref "$ref" --source-digest "$commit"
+docker buildx imagetools inspect --raw "$image" > index.json
+test "sha256:$(sha256sum index.json | cut -d' ' -f1)" = "${image##*@}"
+jq -e '[.manifests[].platform | select(.os=="linux") | .architecture] | sort == ["amd64","arm64"]' index.json
 tar -xzf "$source"
 cd "authkit-${version}"
 ```

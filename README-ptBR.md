@@ -1,36 +1,36 @@
-# AuthKit
+# AuthKit by Wavern
 
 [English](README.md) | [Português (Brasil)](README-ptBR.md)
 
 O inglês é autoritativo quando houver divergência de tradução.
 
-O AuthKit é um serviço headless e independente de autenticação e identidade para aplicações SaaS greenfield. Ele oferece sessões first-party, MFA e passkeys, federação Google e OIDC genérico permitido pelo operador e um servidor de autorização OAuth 2.0/OIDC.
+O AuthKit é um serviço de autenticação auto-hospedado para o primeiro lançamento de um SaaS em produção. Ele gerencia identidades, sessões, passkeys, TOTP e login social. Sua aplicação controla a interface, as organizações, as assinaturas e o acesso aos recursos de negócio.
 
-O AuthKit v0.1 tem como alvo lançamentos iniciais de SaaS greenfield por meio do golden path documentado. Ele não é um produto de migração de autenticação em uso e não faz alegações não medidas de escala ou disponibilidade. A working tree atual é um candidato não publicado sob auditoria de implementação; a prontidão para produção não foi estabelecida e nenhuma implantação ou publicação está autorizada antes da aprovação de todos os gates obrigatórios.
+[Comece com uma conta de teste](docs/GETTING_STARTED-ptBR.md) · [Leia os guias](docs/README-ptBR.md) · [Acesse o portal](https://brenomega.github.io/authkit/0.1.0/pt-br/)
 
-## Golden path da v0.1
+## Escolha o fluxo do navegador
 
-A topologia suportada é um container OCI do AuthKit em Linux com Java 21, PostgreSQL 17, Redis 7 autenticado, envio direto pelo outbox durável, SMTP com TLS obrigatório ou Resend e um proxy reverso TLS. É uma topologia de instância única; alta disponibilidade, migração sem interrupção de outro sistema de identidade, tenancy organizacional e capacidade não medida estão fora do contrato v0.1.
+| Aplicação | Integração |
+|---|---|
+| Mesmo site | Use [sessões first-party](samples/first-party-same-site/README-ptBR.md) com token de acesso em memória e cookie HttpOnly de refresh protegido por CSRF. |
+| Sites distintos | Use [Authorization Code com PKCE S256](samples/oauth-cross-site/README-ptBR.md) e confira a audiência e a classe do token no [servidor de recursos](samples/resource-server-spring/README-ptBR.md). |
 
-Comece pela [instalação do golden path](docs/INSTALL-ptBR.md) e consulte a [referência de configuração](docs/CONFIGURATION-ptBR.md), o [contrato de templates de e-mail](docs/EMAIL_TEMPLATES-ptBR.md), o [modelo de segurança](docs/SECURITY_MODEL-ptBR.md), o [guia operacional](docs/OPERATIONS-ptBR.md) e o [contrato OpenAPI](docs/openapi.yaml). A [matriz de suporte](docs/reference/SUPPORT_MATRIX-ptBR.md) identifica os caminhos preview sem suporte; a [rastreabilidade](docs/TRACEABILITY-ptBR.md) e os [16 gates](docs/release/RELEASE_GATES-ptBR.md) declaram o que foi implementado e o que continua sem prova.
+O AuthKit aceita Google e provedores OIDC autorizados. Ele vincula identidades pelo emissor e pelo identificador do usuário. A coincidência de e-mail nunca autoriza a vinculação automática.
 
-## Fronteiras de segurança
+## Escopo de produção
 
-- `tenant_id` é uma partição opaca de uma pessoa, nunca uma organização ou modelo de autorização do produto integrador.
-- Os únicos papéis são `USER` e `PLATFORM_ADMIN`.
-- Tokens de acesso first-party, acesso OAuth e ID token são classes separadas e exigem `token_use` explícito.
-- Credenciais de refresh e estados de cerimônia permanecem no servidor, são rotativos ou one-time e têm revogação imediata dentro do AuthKit.
-- HTML, localização e branding de e-mail pertencem ao operador integrador. O AuthKit apenas valida, renderiza com segurança, enfileira e registra a aceitação do provider.
-- OAuth/OIDC implementa Authorization Code com PKCE S256. Implicit, password, client credentials, device, PAR, JAR, CIBA e registro dinâmico não são implementados.
+A indicação de prontidão para produção da v0.1.0 vale para o primeiro lançamento de um SaaS novo no caminho de referência documentado, após aprovação dos [gates de release](docs/release/RELEASE_GATES-ptBR.md). Use versões de avaliação apenas em testes. A implantação suportada utiliza um host Linux, Caddy para TLS, um container AuthKit, PostgreSQL 17 e Redis 7 autenticado. Uma outbox durável envia e-mails por SMTP com TLS e deduplicação verificada ou por Resend.
 
-## Desenvolvimento
+Reserve janelas de manutenção. A versão exclui alta disponibilidade, migração ao vivo e capacidade além das cargas medidas. Consulte a [matriz de suporte](docs/reference/SUPPORT_MATRIX-ptBR.md), a [arquitetura](docs/architecture/SYSTEM_DESIGN-ptBR.md) e o [guia de operações](docs/OPERATIONS-ptBR.md).
 
-Java 21 e Docker são necessários para a suíte completa:
+## Verifique e contribua
+
+[Instale e verifique os artefatos assinados](docs/INSTALL-ptBR.md) · [Contrato da API](docs/openapi.yaml) · [Modelo de segurança](docs/SECURITY_MODEL-ptBR.md) · [Versões](https://github.com/brenomega/authkit/releases)
+
+Compile com Java 21 e Docker. Os testes usam containers reais de PostgreSQL e Redis.
 
 ```sh
 ./mvnw clean verify
 ```
 
-Os testes que comprovam semântica PostgreSQL e Redis usam Testcontainers. Artefatos de produção também precisam passar por `testing/release/inspect-release-artifacts.sh`; perfis e chaves privadas de teste nunca podem estar no JAR, imagem ou contexto de build.
-
-Consulte [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [SUPPORT.md](SUPPORT.md) e [LICENSE](LICENSE). Contribuições usam DCO e Apache-2.0; não há CLA neste momento.
+[Contribua](CONTRIBUTING.md) · [Relate vulnerabilidades em privado](SECURITY.md) · [Suporte](SUPPORT.md) · [Licença Apache 2.0](LICENSE)

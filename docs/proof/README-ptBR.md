@@ -4,7 +4,7 @@
 
 O inglês é autoritativo quando houver divergência de tradução.
 
-Os harnesses exercitam o golden path v0.1, mas nunca autoaprovam release. Ligue cada relatório ao HEAD, checksum do patch rastreado, manifesto dos não rastreados, versão candidata e digest OCI imutável. Não registre senhas, tokens, URLs de reset/ação, secrets de provider, chaves privadas nem arquivos de ambiente completos.
+Os scripts exercitam o golden path v0.1, mas nunca autoaprovam release. Ligue cada relatório ao HEAD, checksum do patch rastreado, manifesto dos não rastreados, versão candidata e digest OCI imutável. Não registre senhas, tokens, URLs de reset/ação, secrets de provider, chaves privadas nem arquivos de ambiente completos.
 
 Use `testing/release/build-candidate-evidence.sh` para clean build, sample, inspeção de artefatos, imagem local, SBOM/checksums e inventário de scanners. Use `testing/proof/run-proof.sh` para smoke/negativos/chaos e `testing/proof/run-reference-load.sh` para as quatro horas obrigatórias no host de referência. A prova golden de produção usa somente `docs/INSTALL.md`, nunca os Composes de desenvolvimento.
 

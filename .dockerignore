@@ -27,3 +27,6 @@ docs/audits
 docs/proof/reports
 skills-lock.json
 Análise de Requisitos.pdf
+
+portal/node_modules
+portal/dist

@@ -1,97 +1,27 @@
-# AuthKit Spring Resource Server Sample
+# Spring resource server
 
-This sample is a standalone host application that validates AuthKit OAuth access tokens. It is not part of AuthKit runtime and must not be used as a production template without review.
+[English](README.md) | [Português (Brasil)](README-ptBR.md)
 
-## What It Proves
+English is authoritative when translations differ.
 
-- JWT signature validation through AuthKit JWKS.
-- Exact issuer validation.
-- Exact audience validation for the resource API.
-- `token_use=oauth_access` enforcement.
-- Host-resource authorization using an OAuth client scope.
-- `tenant_id` displayed only as an opaque per-person partition, never as organization authority.
-- Rejection of first-party access tokens and ID tokens.
+This standalone sample validates OAuth access tokens through the issuer JWKS. It verifies the signature, exact issuer and audience, expiry and `token_use=oauth_access`. The host checks `sample.read` for protected resources. A first-party token or ID token is rejected. Review the sample before adapting it.
 
-## Configuration
+## Configure and run
 
-The sample reads these environment variables:
+Follow the [installation guide](../../docs/INSTALL.md). Register a public client with an exact HTTPS callback and scopes `openid email profile sample.read`. Use the returned client ID as the audience. Set the values from operator configuration, never from a request.
 
-```bash
-export AUTHKIT_ISSUER=http://localhost:8080
-export AUTHKIT_JWKS_URI=http://localhost:8080/.well-known/jwks.json
-export AUTHKIT_ACCEPTED_AUDIENCE=sample-resource-api
+```sh
+export AUTHKIT_ISSUER=https://auth.example.test
+export AUTHKIT_JWKS_URI="$AUTHKIT_ISSUER/.well-known/jwks.json"
+export AUTHKIT_ACCEPTED_AUDIENCE=replace-with-registered-client-id
 export AUTHKIT_ACCEPTED_TOKEN_USE=oauth_access
-```
-
-Use local-only defaults for development. In production, `AUTHKIT_ISSUER` must be the exact issuer in tokens and `AUTHKIT_JWKS_URI` must point to the trusted AuthKit JWKS endpoint over TLS.
-
-## Start AuthKit Locally
-
-From the repository root, start the documented local manual harness or install the golden path. The golden production command is:
-
-```bash
-docker compose --env-file deploy/golden/.env -f deploy/golden/compose.yml up -d --build
-```
-
-Replace every `CHANGE-ME` value before using any non-local environment.
-
-## Create Or Obtain An OAuth Client
-
-Create an AuthKit OAuth client whose client id is the resource API audience:
-
-```text
-client_id: sample-resource-api
-redirect_uri: http://localhost:3000/callback
-scopes: openid email profile sample.read
-```
-
-Use the AuthKit admin API or seeded test data in your local environment. Do not paste client secrets into this README or shell history.
-
-## Get A Test Token
-
-For generated contract fixtures:
-
-```bash
-testing/proof/fixtures/generate-test-tokens.sh
-```
-
-The generated `valid-oauth-access.jwt` is signed with the repository test key. It is suitable only for local/HML proof runs where AuthKit is configured with the matching test public key.
-
-For real OAuth testing, complete the authorization-code + PKCE flow against AuthKit and use the returned access token.
-
-## Run The Sample
-
-```bash
+export SERVER_PORT=8081
 cd samples/resource-server-spring
-mvn spring-boot:run
+../../mvnw spring-boot:run
 ```
 
-Call the sample:
+Complete [Authorization Code with PKCE](../oauth-cross-site/README.md) and send the access token in the Authorization header to `GET /sample/me` and `GET /sample/protected`. Use TLS outside loopback. Keep credentials out of logs and shell history. The host owns object permissions. `tenant_id` identifies a personal partition and `PLATFORM_ADMIN` governs AuthKit only.
 
-```bash
-TOKEN="$(cat ../../target/contract-fixtures/valid-oauth-access.jwt)"
-curl -sS -H "Authorization: Bearer ${TOKEN}" http://localhost:8081/sample/me
-```
+## Test the boundary
 
-If the sample runs on the same port as AuthKit, set `SERVER_PORT=8081`.
-
-## Run Negative Token Tests
-
-```bash
-cd samples/resource-server-spring
-mvn test
-```
-
-The tests cover token class, issuer, audience, and missing-scope failures.
-
-## Host Responsibilities
-
-The host application must still:
-
-- Validate the exact issuer and accepted audience for each API.
-- Require `token_use=oauth_access`.
-- Treat `tenant_id` only as AuthKit's opaque personal partition. It is not an organization or host-product role boundary.
-- Enforce client scopes and the host application's own object/policy data server-side. `PLATFORM_ADMIN` authorizes only AuthKit's control plane.
-- Reject ID tokens and first-party AuthKit tokens.
-- Refresh JWKS on unknown `kid` once, then reject.
-- Keep AuthKit issuer/JWKS configuration under deployment control, not user input.
+From the sample directory, run `../../mvnw test` for negative cases covering class, issuer, audience and scope. Nimbus refreshes JWKS on an unknown key and rejects a key that remains absent. For immediate revocation requirements, follow the [integrator guide](../../docs/INTEGRATOR.md).

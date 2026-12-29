@@ -2,11 +2,11 @@
 
 [English](SUPPORT_MATRIX.md) | [Português (Brasil)](SUPPORT_MATRIX-ptBR.md)
 
-English is authoritative when translations differ. This matrix is version-bound to the v0.1.0 release candidate.
+English is authoritative when translations differ. This matrix is version-bound to the v0.1.0 contract.
 
-## Candidate golden path
+## Golden path
 
-The only release-gated target for v0.1 is one AuthKit OCI container on Linux with Java 21, PostgreSQL 17, authenticated Redis 7, direct durable outbox dispatch, SMTP over TLS or Resend, and a TLS reverse proxy. It is a single-instance greenfield deployment and does not promise high availability or live migration. This classification defines the candidate scope; it is not a production-readiness claim while release proof and final audit remain incomplete.
+The only release-gated target for v0.1 is one AuthKit OCI container on Linux with Java 21, PostgreSQL 17, authenticated Redis 7, direct durable outbox dispatch, SMTP over TLS or Resend, and a TLS reverse proxy. It is a single-instance greenfield deployment and does not promise high availability or live migration.
 
 ## Experimental and unsupported paths
 
