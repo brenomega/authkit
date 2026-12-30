@@ -28,6 +28,6 @@ An authorized `v0.1.0-rc.N` tag runs the [candidate workflow](../.github/workflo
 
 ## Promotion of the approved payload
 
-The staging workflow builds the 0.1.0 payload from `release/authkit-v0.1.0-final`. The evaluation tag identifies the commit and its prerelease carries the six artifacts. The registry uses `0.1.0-audit.1`. Run the [installation checks](INSTALL.md) and retain the full identity before the audit.
+The staging workflow builds the 0.1.0 payload from `release/authkit-v0.1.0-final`. The evaluation tag identifies the commit and its prerelease carries the six artifacts. The registry uses `0.1.0-audit.2`. Run the [installation checks](INSTALL.md) and retain the full identity before the audit.
 
 After independent GO and maintainer authorization, verify the commit, tree, checksums and digest. Promote the same bytes under the final tag without rebuilding. Verify the index and anonymous downloads before announcing the release. If a mismatch occurs, stop distribution, preserve the evidence and notify the maintainer. Report security issues through the [private channel](../SECURITY.md). Schema rollback requires a compatible snapshot restore.

@@ -10,7 +10,7 @@ Este procedimento instala a topologia v0.1 suportada de instância única: AuthK
 
 Use GitHub CLI com suporte a `gh attestation verify`, `jq` e GNU `sha256sum`. Consulte as versões oficiais e escolha a tag explícita da versão aprovada para o seu ambiente. Candidatos são destinados à avaliação.
 
-A pré-release de avaliação usa a tag `v0.1.0-audit.1` e os mesmos arquivos internos da versão 0.1.0. O build parte da branch de preparação. Confira a referência de origem e o commit da tag, inclusive após a promoção.
+A pré-release de avaliação usa a tag `v0.1.0-audit.2` e os mesmos arquivos internos da versão 0.1.0. O build parte da branch de preparação. Confira a referência de origem e o commit da tag, inclusive após a promoção.
 
 ```sh
 set -euo pipefail
@@ -18,7 +18,7 @@ repo=brenomega/authkit
 gh release list --repo "$repo" --exclude-drafts
 read -r -p 'Tag da release aprovada: ' tag
 case "$tag" in
-  v0.1.0|v0.1.0-audit.1)
+  v0.1.0|v0.1.0-audit.2)
     version=0.1.0
     ref=refs/heads/release/authkit-v0.1.0-final
     ;;
@@ -64,7 +64,7 @@ set -euo pipefail
 repo=brenomega/authkit
 read -r -p 'Tag: ' tag
 case "$tag" in
-  v0.1.0|v0.1.0-audit.1) ;;
+  v0.1.0|v0.1.0-audit.2) ;;
   *) exit 1 ;;
 esac
 ref=refs/heads/release/authkit-v0.1.0-final

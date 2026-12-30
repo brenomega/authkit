@@ -17,7 +17,9 @@ spec:
             description: Failed login events exceeded the configured investigation threshold.
             runbook_url: docs/runbooks/authentication-anomaly.md
         - alert: AuthKitGlobalRateLimiterRedisDegraded
-          expr: increase(security_infrastructure_failure_total{component="rate_limiter_redis"}[5m]) > 0
+          expr: |-
+            (increase(security_infrastructure_failure_total{component="rate_limiter_redis"}[5m]) > 0)
+            or ((security_infrastructure_failure_total{component="rate_limiter_redis"} > 0) unless (security_infrastructure_failure_total{component="rate_limiter_redis"} offset 5m))
           for: 0m
           labels:
             severity: critical
@@ -26,7 +28,9 @@ spec:
             description: Global limiter is using local fallback; restore distributed enforcement.
             runbook_url: docs/runbooks/dependency-degradation.md
         - alert: AuthKitKeyLifecycleFailure
-          expr: increase(security_key_lifecycle_failure_total{family=~"signing|jwks|mfa"}[5m]) > 0
+          expr: |-
+            (increase(security_key_lifecycle_failure_total{family=~"signing|jwks|mfa"}[5m]) > 0)
+            or ((security_key_lifecycle_failure_total{family=~"signing|jwks|mfa"} > 0) unless (security_key_lifecycle_failure_total{family=~"signing|jwks|mfa"} offset 5m))
           for: 0m
           labels:
             severity: critical
@@ -51,7 +55,9 @@ spec:
             summary: AuthKit password reset failures
             description: Password reset token failures may indicate guessing or replay attempts.
         - alert: AuthKitRefreshTokenReuse
-          expr: increase(security_refresh_token_reuse_total[5m]) > 0
+          expr: |-
+            (increase(security_refresh_token_reuse_total[5m]) > 0)
+            or ((security_refresh_token_reuse_total > 0) unless (security_refresh_token_reuse_total offset 5m))
           for: 0m
           labels:
             severity: critical
@@ -100,7 +106,9 @@ spec:
             summary: AuthKit rate-limit drops increased
             description: Application-layer rate limiting is dropping a high volume of requests.
         - alert: AuthKitAbuseControlDegraded
-          expr: increase(security_abuse_control_degraded_total[5m]) > 0
+          expr: |-
+            (increase(security_abuse_control_degraded_total[5m]) > 0)
+            or ((security_abuse_control_degraded_total > 0) unless (security_abuse_control_degraded_total offset 5m))
           for: 0m
           labels:
             severity: critical
@@ -117,7 +125,9 @@ spec:
             summary: AuthKit endpoint abuse throttles blocking traffic
             description: High-risk endpoint/account throttles are blocking an elevated volume of requests.
         - alert: AuthKitLockoutDegraded
-          expr: increase(security_lockout_degraded_total[5m]) > 0
+          expr: |-
+            (increase(security_lockout_degraded_total[5m]) > 0)
+            or ((security_lockout_degraded_total > 0) unless (security_lockout_degraded_total offset 5m))
           for: 0m
           labels:
             severity: critical
@@ -134,7 +144,9 @@ spec:
             summary: AuthKit dependency failure
             description: Redis, RabbitMQ, or outbox-backed infrastructure reported failures.
         - alert: AuthKitSecurityEventDrops
-          expr: increase(security_events_dropped_total[5m]) > 0
+          expr: |-
+            (increase(security_events_dropped_total[5m]) > 0)
+            or ((security_events_dropped_total > 0) unless (security_events_dropped_total offset 5m))
           for: 0m
           labels:
             severity: critical
@@ -167,7 +179,9 @@ spec:
             summary: Email delivery retries elevated
             description: Outbox delivery retries are elevated. Check RabbitMQ, provider latency, and credentials.
         - alert: AuthKitEmailDeadMessages
-          expr: increase(security_email_outbox_dead_total[5m]) > 0
+          expr: |-
+            (increase(security_email_outbox_dead_total[5m]) > 0)
+            or ((security_email_outbox_dead_total > 0) unless (security_email_outbox_dead_total offset 5m))
           for: 0m
           labels:
             severity: critical
@@ -184,7 +198,9 @@ spec:
             summary: Argon2 concurrency saturated
             description: Authentication work is being shed to protect JVM capacity.
         - alert: AuthKitAuditDrops
-          expr: increase(security_audit_dropped_total[5m]) > 0
+          expr: |-
+            (increase(security_audit_dropped_total[5m]) > 0)
+            or ((security_audit_dropped_total > 0) unless (security_audit_dropped_total offset 5m))
           for: 0m
           labels:
             severity: critical
@@ -193,7 +209,9 @@ spec:
             description: Investigate audit database latency and bounded writer capacity.
             runbook_url: docs/runbooks/audit-integrity.md
         - alert: AuthKitAuditFailClosed
-          expr: increase(security_audit_fail_closed_total[5m]) > 0
+          expr: |-
+            (increase(security_audit_fail_closed_total[5m]) > 0)
+            or ((security_audit_fail_closed_total > 0) unless (security_audit_fail_closed_total offset 5m))
           for: 0m
           labels:
             severity: critical
@@ -202,7 +220,12 @@ spec:
             description: Critical audit persistence failed and a protected mutation was denied.
             runbook_url: docs/runbooks/audit-integrity.md
         - alert: AuthKitRedisDegradation
-          expr: increase(security_abuse_control_degraded_total[5m]) + increase(security_lockout_degraded_total[5m]) > 0
+          expr: |-
+            (increase(security_abuse_control_degraded_total[5m]) > 0)
+            or ((security_abuse_control_degraded_total > 0) unless (security_abuse_control_degraded_total offset 5m))
+            or
+            (increase(security_lockout_degraded_total[5m]) > 0)
+            or ((security_lockout_degraded_total > 0) unless (security_lockout_degraded_total offset 5m))
           for: 0m
           labels:
             severity: critical
@@ -211,7 +234,9 @@ spec:
             description: Distributed abuse or lockout state is unavailable.
             runbook_url: docs/runbooks/dependency-degradation.md
         - alert: AuthKitSchedulerFailure
-          expr: increase(security_scheduler_failure_total[10m]) > 0
+          expr: |-
+            (increase(security_scheduler_failure_total[10m]) > 0)
+            or ((security_scheduler_failure_total > 0) unless (security_scheduler_failure_total offset 10m))
           for: 0m
           labels:
             severity: critical
@@ -228,7 +253,9 @@ spec:
             summary: Breached-password screening degraded
             description: HIBP checks are failing open; inspect provider reachability and timeout rates.
         - alert: AuthKitAbuseFailClosed
-          expr: increase(security_abuse_control_fail_closed_total[5m]) > 0
+          expr: |-
+            (increase(security_abuse_control_fail_closed_total[5m]) > 0)
+            or ((security_abuse_control_fail_closed_total > 0) unless (security_abuse_control_fail_closed_total offset 5m))
           for: 0m
           labels:
             severity: critical
@@ -255,7 +282,9 @@ spec:
             description: A durable post-commit session or recovery-token invalidation has not completed within five minutes.
             runbook_url: docs/runbooks/security-effect-reconciliation.md
         - alert: AuthKitKeyRotationStalled
-          expr: increase(security_worker_auth_previous_token_used_total[15m]) > 0
+          expr: |-
+            (increase(security_worker_auth_previous_token_used_total[15m]) > 0)
+            or ((security_worker_auth_previous_token_used_total > 0) unless (security_worker_auth_previous_token_used_total offset 15m))
           for: 15m
           labels:
             severity: critical

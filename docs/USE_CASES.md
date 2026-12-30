@@ -11,7 +11,7 @@ English is authoritative when translations differ. Every case uses the normative
 - Preconditions: `registration.mode=public`, accepted current policy versions, password policy and abuse controls available.
 - Main flow: normalize email; arbitrate uniqueness; hash password; snapshot consent; create hashed confirmation state and durable outbox message; return the configured public outcome.
 - Failure flows: restricted mode denies; duplicate follows stealth policy; audit/outbox failure rolls back; concurrent losers never return 500.
-- Postconditions/security: one User, one current confirmation, one consent event; no raw token in SQL/logs.
+- Postconditions/security: one user, one current confirmation and one consent event. Confirmation state stores a digest. The delivery body in `email_outbox` contains the action URL. Keep the token out of logs and metadata.
 - Components/endpoints/state/tests: `RegistrationService`; `/api/v1/auth/register`, confirmation/resend; `users`, `consent_events`, `email_outbox`; OpenAPI Register operations; registration concurrency and confirmation one-winner proofs.
 
 ## UC-016 — Change the primary email securely

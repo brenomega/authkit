@@ -10,7 +10,7 @@ This procedure installs the supported single-instance v0.1 topology: AuthKit, Po
 
 Use GitHub CLI with `gh attestation verify`, `jq` and GNU `sha256sum`. List the official releases and select the explicit version tag approved for your environment. Release candidates are for evaluation.
 
-The evaluation prerelease uses the tag `v0.1.0-audit.1` and the v0.1.0 payload. The build runs from the staging branch. Verify the source ref and the tagged commit even after promotion.
+The evaluation prerelease uses the tag `v0.1.0-audit.2` and the v0.1.0 payload. The build runs from the staging branch. Verify the source ref and the tagged commit even after promotion.
 
 ```sh
 set -euo pipefail
@@ -18,7 +18,7 @@ repo=brenomega/authkit
 gh release list --repo "$repo" --exclude-drafts
 read -r -p 'Approved release tag: ' tag
 case "$tag" in
-  v0.1.0|v0.1.0-audit.1)
+  v0.1.0|v0.1.0-audit.2)
     version=0.1.0
     ref=refs/heads/release/authkit-v0.1.0-final
     ;;
@@ -64,7 +64,7 @@ set -euo pipefail
 repo=brenomega/authkit
 read -r -p 'Tag: ' tag
 case "$tag" in
-  v0.1.0|v0.1.0-audit.1) ;;
+  v0.1.0|v0.1.0-audit.2) ;;
   *) exit 1 ;;
 esac
 ref=refs/heads/release/authkit-v0.1.0-final

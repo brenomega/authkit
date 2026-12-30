@@ -11,7 +11,7 @@ O inglês é autoritativo quando houver divergência. Cada caso usa o template n
 - Precondições: `registration.mode=public`, versões atuais das políticas aceitas, policy de senha e controles de abuso disponíveis.
 - Fluxo principal: normalizar email; arbitrar unicidade; gerar hash da senha; registrar snapshot de consentimento; criar confirmação hasheada e mensagem durável no outbox; retornar o resultado público configurado.
 - Fluxos de falha: modo restricted nega; duplicidade segue a policy stealth; falha de audit/outbox faz rollback; losers concorrentes nunca retornam 500.
-- Pós-condições/segurança: um User, uma confirmação atual e um consent event; nenhum token bruto em SQL/logs.
+- Pós-condições/segurança: um usuário, uma confirmação vigente e um evento de consentimento. A confirmação armazena um hash. O corpo da mensagem em `email_outbox` contém a URL de ação. Mantenha o token fora de logs e metadados.
 - Componentes/endpoints/estado/testes: `RegistrationService`; `/api/v1/auth/register`, confirmação/resend; `users`, `consent_events`, `email_outbox`; operações Register do OpenAPI; provas de concorrência de cadastro e confirmação com um vencedor.
 
 ## UC-016 — Alterar o email principal com segurança

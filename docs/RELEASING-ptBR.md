@@ -28,6 +28,6 @@ Uma tag autorizada `v0.1.0-rc.N` executa o [workflow do candidato](../.github/wo
 
 ## Promoção do conteúdo aprovado
 
-O workflow de preparação usa a branch `release/authkit-v0.1.0-final` para construir a versão interna 0.1.0. A tag de avaliação identifica o commit e a pré-release contém os seis artefatos. O registro usa a etiqueta `0.1.0-audit.1`. Execute as verificações da [instalação](INSTALL-ptBR.md) e preserve a identidade completa antes da auditoria.
+O workflow de preparação usa a branch `release/authkit-v0.1.0-final` para construir a versão interna 0.1.0. A tag de avaliação identifica o commit e a pré-release contém os seis artefatos. O registro usa a etiqueta `0.1.0-audit.2`. Execute as verificações da [instalação](INSTALL-ptBR.md) e preserve a identidade completa antes da auditoria.
 
 Somente após GO independente e autorização do mantenedor, confirme o commit, a árvore, os checksums e o digest. Promova os mesmos bytes para a tag final, sem recompilar. Verifique o índice e os downloads anônimos antes de divulgar a versão. Em caso de divergência, interrompa a divulgação, preserve as provas e notifique o mantenedor. Para uma falha de segurança, use o [canal privado](../SECURITY.md). Uma reversão de esquema exige restore dos snapshots compatíveis.
